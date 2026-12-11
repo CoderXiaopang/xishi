@@ -4,6 +4,7 @@ import { eventBus } from '@/lib/event';
 import { RootStore } from '@/store';
 import { UserStore } from '@/store/user';
 import { newPendingTwoFactor } from '@/lib/pendingTwoFactor';
+import i18n from '@/lib/i18n';
 
 let navigateFunction: ((path: string) => void) | null = null;
 
@@ -110,7 +111,7 @@ export async function signIn(
 
       if (data.requiresTwoFactor) {
         const tokenData = newPendingTwoFactor(data.userId, data.challenge);
-        if (!tokenData) return { ok: false, status: 401, error: 'Invalid login challenge' };
+        if (!tokenData) return { ok: false, status: 401, error: i18n.t('invalid-login-challenge') };
 
         eventBus.emit('user:token', tokenData);
         eventBus.emit('user:showTwoFactor', { userId: data.userId });
@@ -192,7 +193,7 @@ export async function signIn(
     console.error('SignIn error:', error);
     return {
       ok: false,
-      error: error instanceof Error ? error.message : 'Unknown error',
+      error: error instanceof Error ? error.message : i18n.t('unknown-error'),
       status: 500,
     };
   }

@@ -1,3 +1,4 @@
+import { LanguageToggle } from '@/components/Common/LanguageSwitcher/LanguageToggle';
 import React from "react";
 import { Button, Input } from "@heroui/react";
 import { Icon } from '@/components/Common/Iconify/icons';
@@ -21,6 +22,7 @@ export default function Component() {
   const navigate = useNavigate()
   return (
     <GradientBackground>
+      <LanguageToggle className="fixed top-3 right-3 z-50 bg-background/40 backdrop-blur" />
       <div className="flex h-full w-screen items-center justify-center p-2 sm:p-4 lg:p-8">
         <div className="flex w-full max-w-sm flex-col gap-4 rounded-large bg-content1 px-8 pb-10 pt-6 shadow-large">
           <p className="pb-4 text-left text-3xl font-semibold">

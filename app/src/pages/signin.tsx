@@ -1,3 +1,4 @@
+import { LanguageToggle } from '@/components/Common/LanguageSwitcher/LanguageToggle';
 import React, { useEffect, useState } from "react";
 import { Button, Input, Checkbox, Image, Divider } from "@heroui/react";
 import { Icon } from '@/components/Common/Iconify/icons';
@@ -131,10 +132,11 @@ export default function Component() {
 
   return (
     <GradientBackground>
+      <LanguageToggle className="fixed top-3 right-3 z-50 bg-background/40 backdrop-blur" />
       <div className="flex h-full w-screen items-center justify-center p-2 sm:p-4 lg:p-8">
         <div className="flex w-full max-w-sm flex-col gap-4 rounded-large glass-effect px-8 pb-10 pt-6 shadow-large">
           <p className="pb-2 text-xl font-medium flex gap-2 items-center justiy-center">
-            Login With <Image src={theme === 'light' ? '/logo-light-title.png' : '/logo-dark-title.png'} width={100} radius="none"></Image>
+            {t('sign-in')} <Image src={theme === 'light' ? '/logo-light-title.png' : '/logo-dark-title.png'} width={100} radius="none"></Image>
           </p>
 
           {providers.length > 0 && (

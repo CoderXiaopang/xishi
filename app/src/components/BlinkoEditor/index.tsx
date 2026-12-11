@@ -6,6 +6,7 @@ import dayjs from "@/lib/dayjs"
 import { useEffect, useRef } from "react"
 import { NoteType } from "@shared/lib/types"
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom"
+import { useTranslation } from "react-i18next"
 
 type IProps = {
   mode: 'create' | 'edit',
@@ -19,6 +20,7 @@ type IProps = {
 }
 
 export const BlinkoEditor = observer(({ mode, onSended, onHeightChange, isInDialog, withoutOutline, initialData, showTopToolbar = false }: IProps) => {
+  const { t } = useTranslation()
   const isCreateMode = mode == 'create'
   const blinko = RootStore.Get(BlinkoStore)
   const editorRef = useRef<any>(null)
@@ -144,7 +146,7 @@ export const BlinkoEditor = observer(({ mode, onSended, onHeightChange, isInDial
       }}
       isSendLoading={blinko.upsertNote.loading.value}
       bottomSlot={
-        isCreateMode ? <div className='text-xs text-ignore ml-2'>Drop to upload files</div> :
+        isCreateMode ? <div className='text-xs text-ignore ml-2'>{t('drop-to-upload-files')}</div> :
           blinko.curSelectedNote?.createdAt ? <div className='text-xs text-desc'>{dayjs(blinko.curSelectedNote.createdAt).format("YYYY-MM-DD hh:mm:ss")}</div> : null
       }
       onSend={async ({ files, references, noteType, metadata }) => {

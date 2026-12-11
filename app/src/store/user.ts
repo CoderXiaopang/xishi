@@ -10,6 +10,7 @@ import { api } from '@/lib/trpc';
 import { BlinkoStore } from './blinkoStore';
 import { BaseStore } from './baseStore';
 import { useTranslation } from 'react-i18next';
+import appI18n from '@/lib/i18n';
 import { useTheme } from 'next-themes';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { signIn, TokenData, navigate } from '@/components/Auth/auth-client';
@@ -132,7 +133,7 @@ export class UserStore implements Store {
       console.error('2FA verification failed:', res?.error);
       eventBus.emit('user:twoFactorResult', {
         success: false,
-        error: res?.error || 'Invalid verification code'
+        error: res?.error || appI18n.t('invalid-verification-code')
       });
       return false;
     } catch (error) {
@@ -195,7 +196,7 @@ export class UserStore implements Store {
   }
 
   updateAppTitle(customTitle?: string) {
-    const appTitle = customTitle?.trim() || '夕拾';
+    const appTitle = customTitle?.trim() || (appI18n.language?.startsWith('zh') ? '夕拾' : 'Xishi');
     document.title = appTitle;
     document.querySelector('meta[name="application-name"]')?.setAttribute('content', appTitle);
     document.querySelector('meta[name="apple-mobile-web-app-title"]')?.setAttribute('content', appTitle);
@@ -384,7 +385,7 @@ export class UserStore implements Store {
         try {
           await this.handleTwoFactorAuth(code, userId);
         } catch (error) {
-          RootStore.Get(ToastPlugin).error('verification-failed');
+          RootStore.Get(ToastPlugin).error(appI18n.t('verification-failed'));
         }
       }, false);
     }
@@ -445,7 +446,7 @@ export class UserStore implements Store {
             navigate('/');
           }
         } else {
-          RootStore.Get(ToastPlugin).error('verification-failed');
+          RootStore.Get(ToastPlugin).error(appI18n.t('verification-failed'));
         }
       });
 

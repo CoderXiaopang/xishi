@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { RootStore } from '@/store';
 import { DialogStore } from '@/store/module/Dialog';
 import { AiSettingStore, McpServer } from '@/store/aiSettingStore';
+import i18n from '@/lib/i18n';
 
 interface McpServerFormData {
   name: string;
@@ -106,7 +107,7 @@ const McpServerDialogContent = observer(({ server, onClose }: { server?: McpServ
         label={t('name')}
         value={formData.name}
         onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-        placeholder="e.g., GitHub MCP Server"
+        placeholder={t('mcp-server-name-placeholder')}
         isRequired
       />
 
@@ -114,7 +115,7 @@ const McpServerDialogContent = observer(({ server, onClose }: { server?: McpServ
         label={t('description')}
         value={formData.description}
         onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-        placeholder="Optional description"
+        placeholder={t('optional-description')}
         minRows={2}
       />
 
@@ -123,7 +124,7 @@ const McpServerDialogContent = observer(({ server, onClose }: { server?: McpServ
         selectedKeys={[formData.type]}
         onChange={(e) => setFormData({ ...formData, type: e.target.value as any })}
       >
-        <SelectItem key="stdio">stdio (Local Process)</SelectItem>
+        <SelectItem key="stdio">{`stdio (${t('local-process')})`}</SelectItem>
         <SelectItem key="sse">SSE (Server-Sent Events)</SelectItem>
         <SelectItem key="streamable-http">Streamable HTTP</SelectItem>
       </Select>
@@ -134,8 +135,8 @@ const McpServerDialogContent = observer(({ server, onClose }: { server?: McpServ
             label={t('command')}
             value={formData.command}
             onChange={(e) => setFormData({ ...formData, command: e.target.value })}
-            placeholder="e.g., npx"
-            description="The command to execute"
+            placeholder={t('mcp-command-placeholder')}
+            description={t('mcp-command-desc')}
             isRequired
           />
 
@@ -144,7 +145,7 @@ const McpServerDialogContent = observer(({ server, onClose }: { server?: McpServ
             value={formData.args}
             onChange={(e) => setFormData({ ...formData, args: e.target.value })}
             placeholder="-y&#10;@modelcontextprotocol/server-filesystem&#10;/path/to/allowed/directory"
-            description="One argument per line"
+            description={t('mcp-args-desc')}
             minRows={3}
           />
 
@@ -153,7 +154,7 @@ const McpServerDialogContent = observer(({ server, onClose }: { server?: McpServ
             value={formData.env}
             onChange={(e) => setFormData({ ...formData, env: e.target.value })}
             placeholder='{"GITHUB_TOKEN": "your-token"}'
-            description="JSON object of environment variables"
+            description={t('mcp-env-desc')}
             minRows={3}
           />
         </>
@@ -164,7 +165,7 @@ const McpServerDialogContent = observer(({ server, onClose }: { server?: McpServ
             value={formData.url}
             onChange={(e) => setFormData({ ...formData, url: e.target.value })}
             placeholder={endpointPlaceholder}
-            description="The MCP server endpoint URL"
+            description={t('mcp-url-desc')}
             isRequired
           />
 
@@ -173,7 +174,7 @@ const McpServerDialogContent = observer(({ server, onClose }: { server?: McpServ
             value={formData.headers}
             onChange={(e) => setFormData({ ...formData, headers: e.target.value })}
             placeholder='{"Authorization": "Bearer your-token"}'
-            description="JSON object of HTTP headers"
+            description={t('mcp-headers-desc')}
             minRows={3}
           />
         </>
@@ -253,7 +254,7 @@ const McpServerCard = observer(({ server }: { server: McpServer }) => {
       const result = await aiStore.testMcpConnection.call(server.id);
       setTestResult(result as any);
     } catch (error: any) {
-      setTestResult({ success: false, error: error?.message || 'Connection failed' });
+      setTestResult({ success: false, error: error?.message || t('connection-failed') });
     } finally {
       setIsTesting(false);
     }
@@ -275,7 +276,7 @@ const McpServerCard = observer(({ server }: { server: McpServer }) => {
         setTestResult(result as any);
       }
     } catch (error: any) {
-      setTestResult({ success: false, error: error?.message || 'Connection failed' });
+      setTestResult({ success: false, error: error?.message || t('connection-failed') });
     } finally {
       setIsTesting(false);
     }
@@ -319,7 +320,7 @@ const McpServerCard = observer(({ server }: { server: McpServer }) => {
                   onPress={handleViewTools}
                 >
                   <Icon icon="mdi:connection" className="mr-1" width="14" />
-                  <span className="hidden sm:inline">{connectionStatus.toolCount} tools</span>
+                  <span className="hidden sm:inline">{t('mcp-tool-count', { count: connectionStatus.toolCount })}</span>
                   <span className="sm:hidden">{connectionStatus.toolCount}</span>
                 </Button>
               )}
@@ -337,7 +338,7 @@ const McpServerCard = observer(({ server }: { server: McpServer }) => {
             {testResult && (
               <div className={`text-sm mt-2 ${testResult.success ? 'text-success' : 'text-danger'}`}>
                 {testResult.success ? (
-                  <span>✓ Connected - {testResult.toolCount} tools available</span>
+                  <span>✓ {t('mcp-connected-tools-available', { count: testResult.toolCount })}</span>
                 ) : (
                   <span>✗ {testResult.error}</span>
                 )}
@@ -403,7 +404,7 @@ function parseMcpJson(jsonContent: string): Array<{
   try {
     const config = JSON.parse(jsonContent);
     if (!config.mcpServers || typeof config.mcpServers !== 'object') {
-      throw new Error('Invalid mcp.json format: missing mcpServers');
+      throw new Error(i18n.t('mcp-json-missing-servers'));
     }
 
     const servers = [];
@@ -431,12 +432,12 @@ function parseMcpJson(jsonContent: string): Array<{
           headers: config.headers || undefined,
         });
       } else {
-        throw new Error(`Invalid server config for ${name}: must have either command/args or url`);
+        throw new Error(i18n.t('mcp-json-invalid-server-config', { name }));
       }
     }
     return servers;
   } catch (error: any) {
-    throw new Error(`Failed to parse mcp.json: ${error.message}`);
+    throw error;
   }
 }
 
@@ -479,22 +480,22 @@ const ImportMcpJsonDialog = observer(({ onClose }: { onClose: () => void }) => {
         } catch (error: any) {
           console.error(`Failed to create server ${server.name}:`, error);
           errorCount++;
-          errors.push(`${server.name}: ${error?.message || 'Unknown error'}`);
+          errors.push(`${server.name}: ${error?.message || t('unknown-error')}`);
         }
       }
 
       if (successCount > 0) {
         await aiStore.mcpServers.call();
         if (errorCount > 0) {
-          setError(`Successfully imported ${successCount} server(s), ${errorCount} failed:\n${errors.join('\n')}`);
+          setError(`${t('import-partial-success', { success: successCount, failed: errorCount })}:\n${errors.join('\n')}`);
         } else {
           onClose();
         }
       } else {
-        setError(`Failed to import: ${errors.join('\n')}`);
+        setError(`${t('import-failed')}:\n${errors.join('\n')}`);
       }
     } catch (error: any) {
-      setError(`Failed to parse mcp.json: ${error.message}`);
+      setError(t('import-error', { error: error.message }));
     } finally {
       setIsImporting(false);
     }

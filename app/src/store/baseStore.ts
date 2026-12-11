@@ -1,4 +1,5 @@
 import dayjs from 'dayjs';
+import { browserLanguage, normalizeLanguage } from '@/lib/i18n';
 import { Store } from './standard/base';
 import { StorageState } from './standard/StorageState';
 import { makeAutoObservable } from 'mobx';
@@ -85,30 +86,18 @@ export class BaseStore implements Store {
     return false;
   }
 
-  locale = new StorageState({ key: 'language', default: 'en' });
+  locale = new StorageState({ key: 'language', default: browserLanguage() });
   locales = [
-    { value: 'en', label: 'English' },
     { value: 'zh', label: '简体中文' },
-    { value: 'zh-tw', label: '繁體中文' },
-    { value: 'vi', label: 'Tiếng Việt' },
-    { value: 'tr', label: 'Türkçe' },
-    { value: 'ka', label: 'ქართული' },
-    { value: 'de', label: 'Deutsch' },
-    { value: 'es', label: 'Español' },
-    { value: 'fr', label: 'Français' },
-    { value: 'pt', label: 'Português' },
-    { value: 'pl', label: 'Polish' },
-    { value: 'ru', label: 'Русский' },
-    { value: 'uk', label: 'Українська' },
-    { value: 'ko', label: '한국어' },
-    { value: 'ja', label: '日本語' },
-    { value: 'nl', label: 'Nederlands' },
+    { value: 'en', label: 'English' },
   ];
 
   changeLanugage(i18n, locale) {
-    i18n.changeLanguage(locale);
-    dayjs.locale(i18n.resolvedLanguage);
-    this.locale.save(locale);
+    const lng = normalizeLanguage(locale);
+    i18n.changeLanguage(lng);
+    dayjs.locale(lng);
+    document.documentElement.lang = lng === 'zh' ? 'zh-CN' : 'en';
+    this.locale.save(lng);
   }
 
   isOnline: boolean = typeof window !== 'undefined' ? window.navigator.onLine : true;

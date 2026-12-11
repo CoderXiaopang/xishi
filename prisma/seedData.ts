@@ -95,7 +95,7 @@ export const notes = [
   {
     "id": 1,
     "type": 0,
-    "content": "#Welcome\n\nWelcome to Blinko!\n\nWhether you're capturing ideas, taking meeting notes, or planning your schedule, Blinko provides an easy and efficient way to manage it all. Here, you can create, edit, and share notes anytime, anywhere, ensuring you never lose a valuable thought.",
+    "content": "#Welcome\n\n欢迎使用夕拾！随手记想法、整理笔记、安排任务，都在这里。按 ⌥N（Windows 上 Alt+N）随时速记，按 ⌘K 搜索一切。\n\nWelcome to Xishi! Capture ideas, write notes and plan tasks in one place. Press ⌥N (Alt+N on Windows) to jot something down anywhere, and ⌘K to search everything.",
     "isArchived": false,
     "isRecycle": false,
     "isShare": false,
@@ -115,7 +115,7 @@ export const notes = [
   {
     "id": 3,
     "type": 0,
-    "content": "#Welcome/Code\n\n\n\n```js\nfunction Welcome(){\n  console.log(\"Hello! Blinko\");\n}\n```",
+    "content": "#Welcome/Code\n\n```js\nfunction welcome() {\n  console.log('你好，夕拾 / Hello, Xishi');\n}\n```",
     "isArchived": false,
     "isRecycle": false,
     "isShare": false,
@@ -125,7 +125,7 @@ export const notes = [
   {
     "id": 4,
     "type": 0,
-    "content": "#Welcome/To-Do\n\n* Create a blinko\n* Create a note\n* Upload file",
+    "content": "#Welcome/To-Do\n\n* 记一条闪念 / Capture a flash note\n* 写一篇笔记 / Write a note\n* 上传一个文件 / Upload a file",
     "isArchived": false,
     "isRecycle": false,
     "isShare": false,
@@ -135,7 +135,7 @@ export const notes = [
   {
     "id": 5,
     "type": 0,
-    "content": "#Welcome/Multi-Level-Tags\n\nUse the \"/\" shortcut to effortlessly create and organize multi-level tags.",
+    "content": "#Welcome/Multi-Level-Tags\n\n标签里用 “/” 就能建多级标签，比如 #工作/周会。\n\nUse \"/\" in a tag to nest it, e.g. #work/weekly.",
     "isArchived": false,
     "isRecycle": false,
     "isShare": false,
@@ -145,7 +145,7 @@ export const notes = [
   {
     "id": 6,
     "type": 0,
-    "content": "https://github.com/blinko-space/blinko/",
+    "content": "https://github.com/CoderXiaopang/xishi",
     "isArchived": false,
     "isRecycle": false,
     "isShare": false,

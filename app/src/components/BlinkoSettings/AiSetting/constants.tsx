@@ -14,15 +14,16 @@ export const CAPABILITY_ICONS = {
   rerank: <Icon icon="hugeicons:arrow-up-down" width="16" height="16" />
 };
 
+// i18n keys — translate at render time with t()
 export const CAPABILITY_LABELS = {
-  inference: 'Chat',
-  tools: 'Tools',
-  image: 'Vision',
-  imageGeneration: 'Image',
-  video: 'Video',
-  audio: 'Audio',
-  embedding: 'Embedding',
-  rerank: 'Rerank'
+  inference: 'capability-chat',
+  tools: 'capability-tools',
+  image: 'capability-vision',
+  imageGeneration: 'capability-image',
+  video: 'capability-video',
+  audio: 'capability-audio',
+  embedding: 'capability-embedding',
+  rerank: 'capability-rerank'
 };
 
 export const CAPABILITY_COLORS = {
@@ -45,7 +46,7 @@ export const PROVIDER_TEMPLATES = [
     website: 'https://openai.com',
     docs: 'https://platform.openai.com/docs',
     icon: 'openai',
-    description: 'GPT-4, GPT-3.5 and other OpenAI models'
+    description: 'provider-desc-openai'
   },
   {
     value: 'anthropic',
@@ -55,7 +56,7 @@ export const PROVIDER_TEMPLATES = [
     website: 'https://anthropic.com',
     docs: 'https://docs.anthropic.com',
     icon: 'anthropic',
-    description: 'Claude 3.5 Sonnet, Claude 3 Opus and other Claude models'
+    description: 'provider-desc-anthropic'
   },
   {
     value: 'azure',
@@ -65,7 +66,7 @@ export const PROVIDER_TEMPLATES = [
     website: 'https://azure.microsoft.com/en-us/products/ai-services/openai-service',
     docs: 'https://docs.microsoft.com/en-us/azure/cognitive-services/openai/',
     icon: 'azure',
-    description: 'OpenAI models hosted on Microsoft Azure'
+    description: 'provider-desc-azure'
   },
   {
     value: 'google',
@@ -75,7 +76,7 @@ export const PROVIDER_TEMPLATES = [
     website: 'https://ai.google.dev',
     docs: 'https://ai.google.dev/docs',
     icon: 'google',
-    description: 'Gemini Pro, Gemini Flash and other Google models'
+    description: 'provider-desc-google'
   },
   {
     value: 'ollama',
@@ -85,7 +86,7 @@ export const PROVIDER_TEMPLATES = [
     website: 'https://ollama.ai',
     docs: 'https://ollama.ai/docs',
     icon: 'ollama',
-    description: 'Run large language models locally'
+    description: 'provider-desc-ollama'
   },
   {
     value: 'openrouter',
@@ -95,7 +96,7 @@ export const PROVIDER_TEMPLATES = [
     website: 'https://openrouter.ai',
     docs: 'https://openrouter.ai/docs',
     icon: 'openrouter',
-    description: 'Access to multiple AI models through one API'
+    description: 'provider-desc-openrouter'
   },
   {
     value: 'deepseek',
@@ -105,7 +106,7 @@ export const PROVIDER_TEMPLATES = [
     website: 'https://www.deepseek.com',
     docs: 'https://api-docs.deepseek.com',
     icon: 'deepseek',
-    description: 'DeepSeek AI models'
+    description: 'provider-desc-deepseek'
   },
   {
     value: 'siliconflow',
@@ -115,7 +116,7 @@ export const PROVIDER_TEMPLATES = [
     website: 'https://siliconflow.cn',
     docs: 'https://docs.siliconflow.cn',
     icon: 'siliconflow',
-    description: 'High-performance AI inference platform'
+    description: 'provider-desc-siliconflow'
   },
   {
     value: 'grok',
@@ -125,7 +126,7 @@ export const PROVIDER_TEMPLATES = [
     website: 'https://x.ai',
     docs: 'https://docs.x.ai',
     icon: 'grok',
-    description: 'Grok AI by X.AI'
+    description: 'provider-desc-grok'
   },
   {
     value: 'voyageai',
@@ -135,7 +136,7 @@ export const PROVIDER_TEMPLATES = [
     website: 'https://www.voyageai.com',
     docs: 'https://docs.voyageai.com',
     icon: 'voyageai',
-    description: 'High-quality embedding models for retrieval and search'
+    description: 'provider-desc-voyageai'
   },
   {
     value: 'minimax',
@@ -145,7 +146,7 @@ export const PROVIDER_TEMPLATES = [
     website: 'https://www.minimaxi.com',
     docs: 'https://platform.minimaxi.com/document/introduction',
     icon: 'minimax',
-    description: 'MiniMax M3, M2.7 and other MiniMax models'
+    description: 'provider-desc-minimax'
   },
   {
     value: 'litellm',
@@ -155,6 +156,6 @@ export const PROVIDER_TEMPLATES = [
     website: 'https://litellm.ai',
     docs: 'https://docs.litellm.ai/docs',
     icon: 'litellm',
-    description: 'AI gateway proxy - access 100+ LLM providers through a single endpoint'
+    description: 'provider-desc-litellm'
   }
 ];

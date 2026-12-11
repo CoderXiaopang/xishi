@@ -1,8 +1,10 @@
 import React from 'react';
 import { Table, TableHeader, TableBody, TableColumn, TableRow, TableCell } from "@heroui/react";
 import { Pagination } from "@heroui/react";
+import { useTranslation } from 'react-i18next';
 
 export const TableWrapper = ({ children }: { children?: React.ReactNode }) => {
+  const { t } = useTranslation();
     //@ts-ignore
   const parseTableData = () => {
     if (!children) {
@@ -42,11 +44,11 @@ export const TableWrapper = ({ children }: { children?: React.ReactNode }) => {
       <div className="w-full my-4">
         <Table aria-label="Empty table">
           <TableHeader>
-            <TableColumn>No Data</TableColumn>
+            <TableColumn>{t('no-data-title')}</TableColumn>
           </TableHeader>
           <TableBody>
             <TableRow>
-              <TableCell>No data available</TableCell>
+              <TableCell>{t('no-data')}</TableCell>
             </TableRow>
           </TableBody>
         </Table>

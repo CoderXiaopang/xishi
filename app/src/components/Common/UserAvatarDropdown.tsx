@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { signOut, navigate } from '../Auth/auth-client';
 import { getBlinkoFileUrl } from '@/lib/blinkoEndpoint';
+import { useAppLanguage } from '@/components/Common/LanguageSwitcher/LanguageToggle';
 
 interface UserAvatarDropdownProps {
   onItemClick?: () => void;
@@ -20,6 +21,7 @@ export const UserAvatarDropdown = observer(({ onItemClick, collapsed = false, sh
   const user = RootStore.Get(UserStore);
   const { t } = useTranslation();
   const navigate = useNavigate()
+  const lang = useAppLanguage();
   return (
     <Dropdown
       classNames={{
@@ -59,6 +61,18 @@ export const UserAvatarDropdown = observer(({ onItemClick, collapsed = false, sh
                 {t(i.title)}
               </DropdownItem>
             ))}
+
+          <DropdownItem
+            key="language"
+            className="font-bold"
+            startContent={<Icon icon="hugeicons:global" width="20" height="20" />}
+            onPress={() => {
+              lang.toggle();
+              onItemClick?.();
+            }}
+          >
+            {lang.current === 'zh' ? 'English' : '中文'}
+          </DropdownItem>
 
           <DropdownItem
             key="logout"

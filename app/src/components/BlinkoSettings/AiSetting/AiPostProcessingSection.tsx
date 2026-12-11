@@ -48,7 +48,7 @@ export const AiPostProcessingSection = observer(() => {
   };
 
   return (
-    <CollapsibleCard icon="hugeicons:ai-innovation-01" title="AI Post Processing">
+    <CollapsibleCard icon="hugeicons:ai-innovation-01" title={t('ai-post-processing')}>
       <Item
         leftContent={
           <ItemWithTooltip
@@ -183,7 +183,7 @@ export const AiPostProcessingSection = observer(() => {
                   onChange={(e) => {
                     setAiTagsPrompt(e.target.value);
                   }}
-                  placeholder="Enter custom prompt for auto-generating tags"
+                  placeholder={t('enter-custom-prompt-for-auto-generating-tags')}
                   className="w-full md:w-[400px]"
                 />
               }

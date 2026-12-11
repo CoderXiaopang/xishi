@@ -1,3 +1,4 @@
+import i18n from '@/lib/i18n';
 import { observer } from 'mobx-react-lite';
 import { useTranslation } from 'react-i18next';
 import { useEffect, useRef, useState } from 'react';
@@ -16,7 +17,7 @@ export function formatListTime(d: Date | string) {
   if (t.isSame(now.subtract(1, 'day'), 'day')) return `${i18nYesterday()} ${t.format('HH:mm')}`;
   return t.format(t.year() === now.year() ? 'MM-DD' : 'YYYY-MM-DD');
 }
-const i18nYesterday = () => (document.documentElement.lang?.startsWith('zh') ? '昨天' : 'Yesterday');
+const i18nYesterday = () => i18n.t('yesterday');
 
 const NoteRow = observer(({ item, selected, onOpen }: { item: NoteListItem; selected: boolean; onOpen: () => void }) => {
   const { t } = useTranslation();

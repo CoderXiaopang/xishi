@@ -23,7 +23,10 @@ export async function parseTasksWithAI(text: string): Promise<ParsedTask[] | nul
   try {
     return await api.todos.parse.mutate({ text, tz: browserTz() });
   } catch (e: any) {
-    toast.error(e?.message ?? String(e));
+    const code = e?.data?.code ?? e?.shape?.data?.code;
+    if (code === 'UNPROCESSABLE_CONTENT') toast.error(i18n.t('ai-no-tasks-found'));
+    else if (code === 'PRECONDITION_FAILED') toast.error(`${i18n.t('ai-not-configured')} (${e?.message ?? ''})`);
+    else toast.error(e?.message ?? String(e));
     return null;
   } finally {
     toast.dismiss(id);

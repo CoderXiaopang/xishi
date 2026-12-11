@@ -12,7 +12,8 @@ import { ShowUpdateTagDialog } from "./UpdateTagPop";
 import { api } from "@/lib/trpc";
 import { PromiseCall } from "@/store/standard/PromiseState";
 import { BaseStore } from "@/store/baseStore";
-import { useTranslation } from "react-i18next";
+import { useTranslation, Trans } from "react-i18next";
+import i18n from '@/lib/i18n';
 import { useMediaQuery } from "usehooks-ts";
 import { eventBus } from "@/lib/event";
 import { DialogStore } from "@/store/module/Dialog";
@@ -38,7 +39,7 @@ const Emoji = ({ icon }: { icon: string }) => {
 const ShowEmojiPicker = (element, theme) => {
   RootStore.Get(DialogStore).setData({
     isOpen: true,
-    title: 'Emoji Picker',
+    title: i18n.t('emoji-picker'),
     content: <div className='w-full'>
       <EmojiPicker width='100%' className='border-none' emojiStyle={EmojiStyle.NATIVE} theme={theme == 'dark' ? Theme.DARK : Theme.LIGHT} onEmojiClick={async e => {
         await PromiseCall(api.tags.updateTagIcon.mutate({ id: element.id, icon: e.emoji }))
@@ -49,19 +50,20 @@ const ShowEmojiPicker = (element, theme) => {
 }
 
 const CustomIcon = observer(({ onSubmit }: { onSubmit: (icon: string) => void }) => {
+  const { t } = useTranslation()
   const [icon, setIcon] = useState('')
   return <div className='w-full flex flex-col gap-2'>
     <Input
-      label='Custom Icon'
-      placeholder='Enter custom icon like "ri:star-smile-line"'
+      label={t('custom-icon')}
+      placeholder={t('custom-icon-placeholder')}
       value={icon}
       onValueChange={setIcon}
       description={<>
-        Blinko use <a className="text-blue-500" href="https://icon-sets.iconify.design/" target="_blank">Iconify</a> for custom icon
+        <Trans i18nKey="custom-icon-iconify-desc" components={{ link: <a className="text-blue-500" href="https://icon-sets.iconify.design/" target="_blank" /> }} />
       </>}
     />
     <div className="flex justify-end">
-      <Button color="primary" onPress={() => { onSubmit(icon) }}>Submit</Button>
+      <Button color="primary" onPress={() => { onSubmit(icon) }}>{t('submit')}</Button>
     </div>
   </div>
 })
@@ -69,7 +71,7 @@ const CustomIcon = observer(({ onSubmit }: { onSubmit: (icon: string) => void })
 const ShowCustomIconPicker = (element, theme) => {
   RootStore.Get(DialogStore).setData({
     isOpen: true,
-    title: 'Custom Icon',
+    title: i18n.t('custom-icon'),
     content: <CustomIcon onSubmit={async (icon) => {
       await PromiseCall(api.tags.updateTagIcon.mutate({ id: element.id, icon }))
       RootStore.Get(DialogStore).close()

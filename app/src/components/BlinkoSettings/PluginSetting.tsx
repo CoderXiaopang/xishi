@@ -475,7 +475,7 @@ const InstallFromGithubDialog = observer(({ onClose }: { onClose: () => void }) 
       const cleanUrl = githubUrl.trim().replace(/\/$/, ''); // Remove trailing slash
       const match = cleanUrl.match(/github\.com\/([^\/]+)\/([^\/]+)/);
       if (!match) {
-        throw new Error('Invalid GitHub URL format. Please use: https://github.com/owner/repo');
+        throw new Error(t('invalid-github-url-format'));
       }
 
       const [, owner, repo] = match;
@@ -483,7 +483,7 @@ const InstallFromGithubDialog = observer(({ onClose }: { onClose: () => void }) 
 
       // Validate owner and repo names
       if (!owner || !repoName || owner === '' || repoName === '') {
-        throw new Error('Invalid repository format. Please check the URL.');
+        throw new Error(t('invalid-repository-format'));
       }
 
       // Fetch repository information to get the latest release
@@ -541,7 +541,7 @@ const InstallFromGithubDialog = observer(({ onClose }: { onClose: () => void }) 
         size: 'sm',
         content: (
           <div className="text-center py-4">
-            <p className="text-danger">{error instanceof Error ? error.message : 'Installation failed'}</p>
+            <p className="text-danger">{error instanceof Error ? error.message : t('installation-failed')}</p>
           </div>
         )
       });

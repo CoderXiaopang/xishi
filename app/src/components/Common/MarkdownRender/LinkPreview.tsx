@@ -5,6 +5,7 @@ import { LinkInfo } from '@shared/lib/types';
 import { RootStore } from '@/store';
 import { StorageState } from '@/store/standard/StorageState';
 import { observer } from 'mobx-react-lite';
+import { useTranslation } from 'react-i18next';
 
 interface LinkPreviewProps {
   href: string;
@@ -13,6 +14,7 @@ interface LinkPreviewProps {
 }
 
 export const LinkPreview = observer(({ href, text, isBlock = false }: LinkPreviewProps) => {
+  const { t } = useTranslation();
   const store = RootStore.Local(() => ({
     previewData: new StorageState<LinkInfo | null>({ key: href, default: null })
   }))
@@ -122,7 +124,7 @@ export const LinkPreview = observer(({ href, text, isBlock = false }: LinkPrevie
             <PreviewCard />
           </div>
         ) : (
-          <div className="p-2 text-xs text-default-500 bg-background border border-default-200 rounded-md shadow-sm">Loading preview...</div>
+          <div className="p-2 text-xs text-default-500 bg-background border border-default-200 rounded-md shadow-sm">{t('loading-preview')}</div>
         )}
       </PopoverContent>
     </Popover>

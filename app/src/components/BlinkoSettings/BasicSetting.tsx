@@ -303,7 +303,7 @@ export const BasicSetting = observer(() => {
           leftContent={<>Webhook</>}
           rightContent={<>
             <Input
-              placeholder="Enter webhook URL"
+              placeholder={t('enter-webhook-url')}
               value={store.webhookEndpoint}
               onChange={(e) => store.webhookEndpoint = e.target.value}
               onBlur={async () => {

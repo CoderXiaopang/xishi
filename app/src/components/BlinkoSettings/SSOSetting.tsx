@@ -176,7 +176,7 @@ const UpdateSSOProvider = observer(({ provider }: { provider?: z.infer<typeof ZO
         />
         <Input
           label={t('provider-name')}
-          placeholder="Custom Provider"
+          placeholder={t('custom-provider')}
           labelPlacement="outside"
           variant="bordered"
           value={store.name}

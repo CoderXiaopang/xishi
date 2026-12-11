@@ -47,7 +47,7 @@ export const ViewModeButton = ({ viewMode }: Props) => {
       <DropdownTrigger>
         <div className="hover:bg-default-100 rounded-md">
           <IconButton
-            tooltip="View Mode"
+            tooltip="view-mode"
             icon={getCurrentMode().icon}
           />
         </div>

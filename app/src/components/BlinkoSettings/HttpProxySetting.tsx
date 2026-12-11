@@ -55,7 +55,7 @@ export const HttpProxySetting = observer(() => {
     } catch (error) {
       setTestResult({
         success: false,
-        message: 'Error testing proxy',
+        message: t('error-testing-proxy'),
         error: error instanceof Error ? error.message : String(error)
       });
     } finally {
