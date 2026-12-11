@@ -879,5 +879,19 @@
   "quick-add-task-placeholder": "Add a task, press Enter. End with \"tomorrow\" or \"12-20\" to set a due date",
   "import-legacy-todos": "Import old todo notes",
   "imported-n-tasks": "Imported {{count}} tasks",
-  "calendar-hint": "Double-click a day to add a task; drag tasks between days to reschedule."
+  "calendar-hint": "Double-click a day to add a task; drag tasks between days to reschedule.",
+  "weekly-report": "Weekly report",
+  "weekly-report-this-week": "Write this week's report",
+  "weekly-report-last-week": "Write last week's report",
+  "weekly-report-settings": "Auto weekly report",
+  "weekly-report-auto": "Write a report every week",
+  "weekly-report-auto-desc": "AI summarises the week's tasks and notes into a new note",
+  "weekly-report-weekday": "Day",
+  "weekly-report-hour": "Time",
+  "weekly-report-lang": "Language",
+  "weekly-report-notebook": "Save to notebook",
+  "weekly-report-tz": "Time zone",
+  "weekly-report-generating": "Writing the weekly report…",
+  "weekly-report-done": "Weekly report for {{label}} is ready",
+  "weekly-report-empty": "Nothing recorded for {{label}}, no report written"
 }

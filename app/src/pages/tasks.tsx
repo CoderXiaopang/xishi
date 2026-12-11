@@ -10,6 +10,7 @@ import { ScrollArea } from '@/components/Common/ScrollArea';
 import { Icon } from '@/components/Common/Iconify/icons';
 import { showTaskEditor } from '@/components/Todo/TaskEditor';
 import { TaskBoardView, TaskCalendarView, TaskListView } from '@/components/Todo/TaskViews';
+import { WeeklyReportButton } from '@/components/Todo/WeeklyReport';
 
 /** Quick-add: "写周报 明天" / "交方案 12-20" style suffixes set the due date. */
 function parseQuickAdd(text: string): { title: string; dueAt?: Date } {
@@ -66,6 +67,7 @@ const Page = observer(() => {
           onClear={() => (store.searchText = '')}
         />
         <div className="ml-auto flex gap-2">
+          <WeeklyReportButton />
           <Button size="sm" variant="light" onPress={() => store.importLegacy()} startContent={<Icon icon="solar:import-linear" width={16} />}>
             {t('import-legacy-todos')}
           </Button>

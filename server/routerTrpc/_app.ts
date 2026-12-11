@@ -25,6 +25,7 @@ import { mcpServersRouter } from './mcpServers';
 import { fontRouter } from './font';
 import { notebookRouter } from './notebook';
 import { todoRouter } from './todo';
+import { weeklyReportRouter } from './weeklyReport';
 export const appRouter = router({
   ai: aiRouter,
   notes: noteRouter,
@@ -46,6 +47,7 @@ export const appRouter = router({
   fonts: fontRouter,
   notebooks: notebookRouter,
   todos: todoRouter,
+  weeklyReport: weeklyReportRouter,
 });
 
 export const createCaller = t.createCallerFactory(appRouter);

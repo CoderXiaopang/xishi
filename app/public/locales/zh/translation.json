@@ -896,5 +896,19 @@
   "quick-add-task-placeholder": "添加任务，回车保存。末尾写“明天”或“12-20”可设截止日期",
   "import-legacy-todos": "导入旧的待办笔记",
   "imported-n-tasks": "已导入 {{count}} 个任务",
-  "calendar-hint": "双击日期新建任务，拖动任务到其他日期可改期。"
+  "calendar-hint": "双击日期新建任务，拖动任务到其他日期可改期。",
+  "weekly-report": "AI 周报",
+  "weekly-report-this-week": "生成本周周报",
+  "weekly-report-last-week": "生成上周周报",
+  "weekly-report-settings": "自动周报设置",
+  "weekly-report-auto": "每周自动写周报",
+  "weekly-report-auto-desc": "AI 汇总这一周的任务和笔记，写成一篇新笔记",
+  "weekly-report-weekday": "星期",
+  "weekly-report-hour": "时间",
+  "weekly-report-lang": "语言",
+  "weekly-report-notebook": "保存到笔记本",
+  "weekly-report-tz": "时区",
+  "weekly-report-generating": "正在写周报…",
+  "weekly-report-done": "{{label}} 的周报写好了",
+  "weekly-report-empty": "{{label}} 没有任务和笔记记录，未生成周报"
 }

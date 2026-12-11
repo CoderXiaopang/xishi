@@ -1,4 +1,5 @@
 import { LLMProvider, EmbeddingProvider, AudioProvider, AiUtilities } from './providers';
+import { reportInstructions } from '@server/lib/weeklyReport';
 import { upsertBlinkoTool } from './tools/createBlinko';
 import { createCommentTool } from './tools/createComment';
 import { LibSQLVector } from "@mastra/libsql";
@@ -504,6 +505,13 @@ export class AiModelFactory {
       4. Do not return any punctuation marks in the result
       5. Keep it short and concise`,
     'BlinkoSummary',
+  );
+
+  // Xishi: weekly report writer; the system prompt depends on the report language.
+  static WeeklyReportAgent = AiModelFactory.#createAgentFactory(
+    'Xishi Weekly Report Agent',
+    (lang?: string) => reportInstructions(lang === 'en' ? 'en' : 'zh'),
+    'XishiWeeklyReport',
   );
 
   static WritingAgent = AiModelFactory.#createAgentFactory(
