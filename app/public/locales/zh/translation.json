@@ -927,5 +927,12 @@
   "saving": "保存中…",
   "saved": "已保存",
   "save-failed": "保存失败",
-  "select-a-note": "从左侧选一篇笔记，或新建一篇"
+  "select-a-note": "从左侧选一篇笔记，或新建一篇",
+  "quick-capture": "速记",
+  "quick-capture-placeholder-spark": "记下一个想法…可以用 #标签",
+  "quick-capture-placeholder-task": "添加任务…末尾写“明天”或“12-20”设截止日期",
+  "quick-capture-placeholder-note": "开始写笔记…第一行会作为标题",
+  "new-line": "换行",
+  "switch-type": "切换类型",
+  "captured-n": "已记 {{count}} 条"
 }

@@ -21,6 +21,7 @@ import { showTipsDialog } from '../Common/TipsDialog';
 import { DialogStandaloneStore } from '@/store/module/DialogStandalone';
 import { ToastPlugin } from '@/store/module/Toast/Toast';
 import { BarSearchInput } from './BarSearchInput';
+import { QuickCaptureButton } from '../QuickCapture';
 import { BlinkoNotification } from '@/components/BlinkoNotification';
 import { AiStore } from '@/store/aiStore';
 import { useLocation, useSearchParams, Link } from 'react-router-dom';
@@ -177,6 +178,7 @@ export const CommonLayout = observer(({ children, header }: { children?: React.R
                 )}
               </div>
               <div className="flex items-center justify-center gap-2 md:gap-4 w-auto ">
+                <QuickCaptureButton />
                 <BarSearchInput isPc={isPc} />
                 <FilterPop />
                 {!blinkoStore.config.value?.isCloseDailyReview && <Badge size="sm" className="shrink-0" content={blinkoStore.dailyReviewNoteList.value?.length} color="warning">

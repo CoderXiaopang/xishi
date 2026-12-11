@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { observer } from 'mobx-react-lite';
 import { useTranslation } from 'react-i18next';
-import dayjs from 'dayjs';
 import { Button, Input, Tab, Tabs } from '@heroui/react';
 import { RootStore } from '@/store';
 import { TodoStore, TodoView } from '@/store/todoStore';
@@ -11,23 +10,8 @@ import { Icon } from '@/components/Common/Iconify/icons';
 import { showTaskEditor } from '@/components/Todo/TaskEditor';
 import { TaskBoardView, TaskCalendarView, TaskListView } from '@/components/Todo/TaskViews';
 import { WeeklyReportButton } from '@/components/Todo/WeeklyReport';
+import { parseQuickAdd } from '@/lib/quickDate';
 
-/** Quick-add: "写周报 明天" / "交方案 12-20" style suffixes set the due date. */
-function parseQuickAdd(text: string): { title: string; dueAt?: Date } {
-  const m = text.match(/\s+(今天|明天|后天|today|tomorrow|(\d{4}-)?\d{1,2}-\d{1,2})$/i);
-  if (!m) return { title: text };
-  const token = m[1]!.toLowerCase();
-  const today = dayjs().startOf('day').hour(12);
-  let due: dayjs.Dayjs | undefined;
-  if (token === '今天' || token === 'today') due = today;
-  else if (token === '明天' || token === 'tomorrow') due = today.add(1, 'day');
-  else if (token === '后天') due = today.add(2, 'day');
-  else {
-    const parsed = dayjs(token.length <= 5 ? `${today.year()}-${token}` : token);
-    if (parsed.isValid()) due = parsed.hour(12);
-  }
-  return due ? { title: text.slice(0, m.index).trim(), dueAt: due.toDate() } : { title: text };
-}
 
 const Page = observer(() => {
   const { t } = useTranslation();

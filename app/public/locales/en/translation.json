@@ -910,5 +910,12 @@
   "saving": "Saving…",
   "saved": "Saved",
   "save-failed": "Save failed",
-  "select-a-note": "Pick a note on the left, or create one"
+  "select-a-note": "Pick a note on the left, or create one",
+  "quick-capture": "Quick capture",
+  "quick-capture-placeholder-spark": "Jot down a thought… #tags work too",
+  "quick-capture-placeholder-task": "Add a task… end with \"tomorrow\" or \"12-20\" for a due date",
+  "quick-capture-placeholder-note": "Start a note… the first line becomes its title",
+  "new-line": "new line",
+  "switch-type": "switch type",
+  "captured-n": "{{count}} saved"
 }

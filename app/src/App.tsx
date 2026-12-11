@@ -10,6 +10,7 @@ import { initStore } from '@/store/init';
 import { CommonLayout } from '@/components/Layout';
 import { AppProvider } from '@/store/module/AppProvider';
 import { BlinkoMultiSelectPop } from '@/components/BlinkoMultiSelectPop';
+import { QuickCapture } from '@/components/QuickCapture';
 import { BlinkoMusicPlayer } from '@/components/BlinkoMusicPlayer';
 import { LoadingPage } from '@/components/Common/LoadingPage';
 import { PluginManagerStore } from '@/store/plugin/pluginManagerStore';
@@ -292,6 +293,7 @@ function App() {
               <div className="app-content">
                 <AppRoutes />
                 <BlinkoMultiSelectPop />
+                <QuickCapture />
               </div>
             </CommonLayout>
           </ThemeProvider>
