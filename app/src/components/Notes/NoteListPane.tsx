@@ -3,10 +3,11 @@ import { observer } from 'mobx-react-lite';
 import { useTranslation } from 'react-i18next';
 import { useEffect, useRef, useState } from 'react';
 import dayjs from 'dayjs';
-import { Button, Dropdown, DropdownItem, DropdownMenu, DropdownTrigger, Input, Spinner, Tab, Tabs, Tooltip } from '@heroui/react';
+import { Button, Dropdown, DropdownItem, DropdownMenu, DropdownTrigger, Input, Spinner, Tooltip } from '@heroui/react';
 import { RootStore } from '@/store';
 import { NoteListItem, NoteSort, NoteView, NoteWorkspaceStore } from '@/store/noteWorkspaceStore';
 import { NotebookStore } from '@/store/notebookStore';
+import { BaseStore } from '@/store/baseStore';
 import { Icon } from '@/components/Common/Iconify/icons';
 import { showMoveToNotebookDialog } from '@/components/Notebook/NotebookDialogs';
 
@@ -25,14 +26,16 @@ const NoteRow = observer(({ item, selected, onOpen }: { item: NoteListItem; sele
   return (
     <div
       onClick={onOpen}
-      className={`group relative min-w-0 cursor-pointer rounded-xl px-3 py-2.5 mb-1 transition-colors ${selected ? 'bg-primary/15' : 'hover:bg-hover'}`}
+      className={`group relative min-w-0 cursor-pointer border-b border-divider2 px-4 py-3 transition-colors ${selected ? 'bg-selected' : 'hover:bg-hover2'}`}
     >
-      <div className="flex items-center gap-1.5">
-        {item.isTop && <Icon icon="solar:pin-bold" width={12} className="text-primary shrink-0" />}
-        <div className={`truncate text-sm font-semibold ${item.title ? '' : 'text-desc italic font-normal'}`}>{item.title || t('untitled')}</div>
+      {selected && <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r bg-gold" />}
+      <div className="flex items-center gap-1.5 pr-5">
+        {item.isTop && <Icon icon="solar:pin-bold" width={12} className="text-gold shrink-0" />}
+        {item.type === 0 && <Icon icon="hugeicons:bulb" width={12} className="text-gold/80 shrink-0" />}
+        <div className={`truncate text-[14px] font-semibold ${item.title ? '' : 'text-subtle italic font-normal'}`}>{item.title || t('untitled')}</div>
       </div>
-      {item.snippet && <div className="text-xs text-desc mt-0.5 line-clamp-2 break-all">{item.snippet}</div>}
-      <div className="flex items-center gap-2 mt-1 text-[11px] text-ignore">
+      {item.snippet && <div className="text-[12px] leading-[18px] text-muted2 mt-1 line-clamp-2 break-all">{item.snippet}</div>}
+      <div className="flex items-center gap-2 mt-1.5 text-[11px] text-subtle">
         <span>{formatListTime(ws.sort.value === 'created' ? item.createdAt : item.updatedAt)}</span>
         {item.notebookName && ws.notebookId == null && (
           <span className="flex items-center gap-0.5 truncate">
@@ -40,14 +43,8 @@ const NoteRow = observer(({ item, selected, onOpen }: { item: NoteListItem; sele
             {item.notebookName}
           </span>
         )}
-        {item.type === 0 && (
-          <span className="flex items-center gap-0.5">
-            <Icon icon="basil:lightning-outline" width={11} />
-            {t('blinko')}
-          </span>
-        )}
       </div>
-      <div className="absolute right-1.5 top-1.5 opacity-0 group-hover:opacity-100 transition-opacity" onClick={(e) => e.stopPropagation()}>
+      <div className="absolute right-2 top-2.5 opacity-0 group-hover:opacity-100 transition-opacity" onClick={(e) => e.stopPropagation()}>
         <Dropdown>
           <DropdownTrigger>
             <Button isIconOnly size="sm" variant="light" className="min-w-6 w-6 h-6">
@@ -77,12 +74,15 @@ const NoteRow = observer(({ item, selected, onOpen }: { item: NoteListItem; sele
   );
 });
 
+const VIEW_TITLE: Record<string, string> = { all: 'all-notes', recent: 'recent', pinned: 'top', unfiled: 'unfiled' };
+
 const SORT_LABEL: Record<NoteSort, string> = { updated: 'sort-by-updated', created: 'sort-by-created', title: 'sort-by-title' };
 
 export const NoteListPane = observer(({ onOpen, onOpenNotebook, className }: { onOpen: (id: number) => void; onOpenNotebook: (id: number | null, view?: NoteView) => void; className?: string }) => {
   const { t } = useTranslation();
   const ws = RootStore.Get(NoteWorkspaceStore);
   const notebooks = RootStore.Get(NotebookStore);
+  const base = RootStore.Get(BaseStore);
   const [search, setSearch] = useState(ws.searchText);
   const timer = useRef<any>();
 
@@ -108,30 +108,33 @@ export const NoteListPane = observer(({ onOpen, onOpenNotebook, className }: { o
 
   return (
     <div className={`flex flex-col min-h-0 ${className ?? ''}`}>
-      <div className="px-3 pt-3 pb-2 flex flex-col gap-2">
-        <div className="flex items-center gap-2">
-          {current ? (
-            <div className="flex items-center gap-1 min-w-0">
-              {parent && (
-                <span className="text-xs text-desc cursor-pointer hover:text-primary truncate" onClick={() => onOpenNotebook(parent.id)}>
-                  {parent.name} /
-                </span>
-              )}
-              <span className="text-base font-bold truncate">
-                {current.icon ? `${current.icon} ` : ''}
-                {current.name}
-              </span>
-            </div>
-          ) : (
-            <span className="text-base font-bold">{t('notes')}</span>
+      <div className="flex flex-col gap-2 border-b border-line px-4 pt-3 pb-3">
+        <div className="flex items-center gap-2 min-h-8">
+          {base.isSidebarCollapsed && (
+            <Tooltip content={t('expand-sidebar')}>
+              <Button isIconOnly size="sm" variant="light" onPress={() => base.toggleSidebar()}>
+                <Icon icon="hugeicons:sidebar-left-01" width={16} className="text-muted2" />
+              </Button>
+            </Tooltip>
           )}
-          <span className="text-xs text-desc">{ws.view === 'recent' ? '' : ws.total}</span>
-          <div className="ml-auto flex items-center">
+          <div className="min-w-0 leading-tight">
+            {parent && (
+              <div className="text-[11px] text-subtle cursor-pointer hover:text-foreground truncate" onClick={() => onOpenNotebook(parent.id)}>
+                {parent.icon ? `${parent.icon} ` : ''}
+                {parent.name} /
+              </div>
+            )}
+            <div className="text-[15px] font-semibold truncate">
+              {current ? `${current.icon ? `${current.icon} ` : ''}${current.name}` : t(VIEW_TITLE[ws.view] ?? 'all-notes')}
+            </div>
+            <div className="text-[11px] text-subtle">{t('notes-count', { count: ws.total })}</div>
+          </div>
+          <div className="ml-auto flex items-center gap-0.5">
             <Dropdown>
               <DropdownTrigger>
                 <Button isIconOnly size="sm" variant="light">
                   <Tooltip content={t(SORT_LABEL[(ws.sort.value ?? 'updated') as NoteSort])}>
-                    <Icon icon="mingcute:sort-descending-line" width={18} />
+                    <Icon icon="mingcute:sort-descending-line" width={17} className="text-muted2" />
                   </Tooltip>
                 </Button>
               </DropdownTrigger>
@@ -149,20 +152,12 @@ export const NoteListPane = observer(({ onOpen, onOpenNotebook, className }: { o
               </DropdownMenu>
             </Dropdown>
             <Tooltip content={t('new-note')}>
-              <Button isIconOnly size="sm" color="primary" variant="flat" onPress={create}>
-                <Icon icon="mingcute:add-line" width={18} />
+              <Button isIconOnly size="sm" variant="light" onPress={create}>
+                <Icon icon="mingcute:add-line" width={18} className="text-muted2" />
               </Button>
             </Tooltip>
           </div>
         </div>
-        {ws.notebookId == null && (
-          <Tabs size="sm" fullWidth selectedKey={ws.view} onSelectionChange={(k) => onOpenNotebook(null, k as NoteView)}>
-            <Tab key="all" title={t('all')} />
-            <Tab key="recent" title={t('recent')} />
-            <Tab key="pinned" title={t('top')} />
-            <Tab key="unfiled" title={t('unfiled')} />
-          </Tabs>
-        )}
         <Input
           size="sm"
           placeholder={t('search-in-list')}
@@ -170,13 +165,14 @@ export const NoteListPane = observer(({ onOpen, onOpenNotebook, className }: { o
           onValueChange={onSearch}
           isClearable
           onClear={() => onSearch('')}
-          startContent={<Icon icon="mingcute:search-line" width={14} />}
+          classNames={{ inputWrapper: 'h-8 min-h-8 bg-surface border border-line shadow-none data-[hover=true]:bg-surface group-data-[focus=true]:border-gold/60' }}
+          startContent={<Icon icon="mingcute:search-line" width={14} className="text-subtle" />}
         />
       </div>
 
-      <div className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden px-2 pb-4">
+      <div className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden pb-4">
         {children.map((nb) => (
-          <div key={nb.id} onClick={() => onOpenNotebook(nb.id)} className="flex items-center gap-2 rounded-xl px-3 py-2 mb-1 cursor-pointer hover:bg-hover">
+          <div key={nb.id} onClick={() => onOpenNotebook(nb.id)} className="flex items-center gap-2 border-b border-divider2 px-4 py-2.5 cursor-pointer hover:bg-hover2">
             <span className="text-lg leading-none">{nb.icon || <Icon icon="mingcute:folder-fill" width={18} className="text-amber-500" />}</span>
             <span className="text-sm truncate">{nb.name}</span>
             <span className="ml-auto text-xs text-desc">{nb.noteCount}</span>

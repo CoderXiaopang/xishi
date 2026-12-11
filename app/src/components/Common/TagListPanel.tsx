@@ -93,7 +93,7 @@ export const TagListPanel = observer(() => {
   useEffect(() => { }, [blinko.noteListFilterConfig.tagId])
   return (
     <>
-      <div className="ml-2 my-2 text-xs font-bold text-primary">{t('total-tags')}</div>
+      <div className="ml-2 mt-4 mb-1 text-[11px] font-medium tracking-wide text-subtle">{t('total-tags')}</div>
       <TreeView
         className="mb-4"
         data={flattenTree({
@@ -115,7 +115,7 @@ export const TagListPanel = observer(() => {
           handleSelect,
         }) => (
           <div {...getNodeProps()} style={{ paddingLeft: 20 * (level - 1) + 6 }} >
-            <div className={`${SideBarItem}relative group ${(isSelected(element.id)) ? '!bg-primary !text-primary-foreground' : ''}`}
+            <div className={`${SideBarItem} relative group ${(isSelected(element.id)) ? '!bg-selected !text-foreground font-medium' : ''}`}
               onClick={e => {
                 //@ts-ignore
                 base.currentRouter = blinko.allTagRouter

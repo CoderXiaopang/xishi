@@ -14,6 +14,8 @@ import { push as Menu } from 'react-burger-menu';
 import { eventBus } from '@/lib/event';
 import AiWritePop from '../Common/PopoverFloat/aiWritePop';
 import { Sidebar } from './Sidebar';
+import { AppRail, moduleOf } from './AppRail';
+import { ModuleSidebar, hasModuleSidebar } from './ModuleSidebar';
 import { MobileNavBar } from './MobileNavBar';
 import FilterPop from '../Common/PopoverFloat/filterPop';
 import { api } from '@/lib/trpc';
@@ -26,7 +28,7 @@ import { BlinkoNotification } from '@/components/BlinkoNotification';
 import { AiStore } from '@/store/aiStore';
 import { useLocation, useSearchParams, Link } from 'react-router-dom';
 
-export const SideBarItem = 'p-2 flex flex-row items-center cursor-pointer gap-2 hover:bg-hover rounded-xl !transition-all';
+export const SideBarItem = 'px-2 h-8 flex flex-row items-center cursor-pointer gap-2 text-[13px] text-muted2 hover:text-foreground hover:bg-hover2 rounded-md !transition-colors ';
 
 export const getFixedHeaderBackground = () => {
   if (document?.documentElement?.classList?.contains('dark')) {
@@ -63,6 +65,11 @@ export const CommonLayout = observer(({ children, header }: { children?: React.R
   }, []);
 
 
+  const currentModule = moduleOf(location.pathname, searchParams.get('path'));
+  const showModuleSidebar = isPc && hasModuleSidebar(currentModule) && !base.isSidebarCollapsed;
+  // The notes workspace draws its own headers, like a desktop app.
+  const bareHeader = isPc && location.pathname === '/notes';
+
   if (!isClient) return <></>;
 
   if (
@@ -92,15 +99,15 @@ export const CommonLayout = observer(({ children, header }: { children?: React.R
         <Sidebar onItemClick={() => setisOpen(false)} />
       </Menu>
 
-      {isPc && <Sidebar />}
+      {isPc && <AppRail />}
+      {showModuleSidebar && <ModuleSidebar module={currentModule} />}
 
       <main
         id="page-wrap"
-        style={{ width: isPc ? `calc(100% - ${base.sideBarWidth}px)` : '100%' }}
-        className={`flex !transition-all duration-300 overflow-y-hidden w-full flex-col gap-y-1 bg-secondbackground`}
+        className={`flex min-w-0 flex-1 overflow-y-hidden w-full flex-col ${bareHeader ? '' : 'gap-y-1'} bg-secondbackground`}
       >
         {/* nav bar  */}
-        <header
+        {!bareHeader && <header
           className="blinko-mobile-header relative flex md:h-16 md:min-h-16 h-14 min-h-14 items-center justify-between gap-2 px-2 md:px:4 pt-2 md:pb-2 overflow-hidden"
           style={!isPc ? {
             position: 'fixed',
@@ -124,7 +131,11 @@ export const CommonLayout = observer(({ children, header }: { children?: React.R
             )}
             <div className="flex flex-1 items-center justify-between">
               <div className="flex items-center gap-2">
-                <div className="w-[4px] h-[16px] bg-primary rounded-xl hidden md:block" />
+                {isPc && hasModuleSidebar(currentModule) && base.isSidebarCollapsed && (
+                  <Button isIconOnly size="sm" variant="light" aria-label={t('expand-sidebar')} onPress={() => base.toggleSidebar()}>
+                    <Icon className="text-default-500" icon="hugeicons:sidebar-left-01" width={18} height={18} />
+                  </Button>
+                )}
                 <div className="flex flex-row items-center gap-1">
                   <div className="font-black select-none">
                     {location.pathname == '/ai'
@@ -178,7 +189,7 @@ export const CommonLayout = observer(({ children, header }: { children?: React.R
                 )}
               </div>
               <div className="flex items-center justify-center gap-2 md:gap-4 w-auto ">
-                <QuickCaptureButton />
+                {!isPc && <QuickCaptureButton />}
                 <BarSearchInput isPc={isPc} />
                 <FilterPop />
                 {!blinkoStore.config.value?.isCloseDailyReview && <Badge size="sm" className="shrink-0" content={blinkoStore.dailyReviewNoteList.value?.length} color="warning">
@@ -194,21 +205,18 @@ export const CommonLayout = observer(({ children, header }: { children?: React.R
                     </Button>
                   </Link>
                 </Badge>}
-                <BlinkoNotification />
+                {!isPc && <BlinkoNotification />}
               </div>
             </div>
           </div>
           {header}
-        </header>
+        </header>}
 
 
 
         {/* backdrop  pt-6 -mt-6 to fix the editor tooltip position */}
-        <ScrollArea onBottom={() => { }} className={`${isPc ? 'h-[calc(100%_-_70px)]' : 'h-full'} !overflow-y-auto overflow-x-hidden mt-[-4px]`}>
+        <ScrollArea onBottom={() => { }} className={`${isPc && !bareHeader ? 'h-[calc(100%_-_70px)] mt-[-4px]' : 'h-full'} !overflow-y-auto overflow-x-hidden`}>
           <div className="relative flex h-full w-full flex-col rounded-medium layout-container">
-            <div className="hidden md:block absolute top-[-37%] right-[5%] z-[0] h-[350px] w-[350px] overflow-hidden blur-3xl ">
-              <div className="w-full h-[356px] bg-[#9936e6] opacity-20" style={{ clipPath: 'circle(50% at 50% 50%)' }} />
-            </div>
             {children}
           </div>
         </ScrollArea>

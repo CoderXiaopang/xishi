@@ -62,7 +62,7 @@ const NotesPage = observer(() => {
     <div className={`flex h-full min-h-0 ${isPc ? '' : 'pt-16'}`}>
       {showList && (
         <NoteListPane
-          className={isPc ? 'w-[300px] shrink-0 border-r border-border/60' : 'flex-1 min-w-0'}
+          className={isPc ? 'w-[320px] shrink-0 border-r border-line bg-list' : 'flex-1 min-w-0 bg-list'}
           onOpen={(id) => go({ id })}
           onOpenNotebook={(nb, v) => go({ notebookId: nb, view: v ?? 'all', id: null })}
         />

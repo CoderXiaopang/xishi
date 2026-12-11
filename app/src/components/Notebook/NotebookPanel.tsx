@@ -19,9 +19,9 @@ import { showNotebookIconDialog, showNotebookNameDialog } from './NotebookDialog
 
 const NotebookIcon = ({ icon, open }: { icon?: string; open?: boolean }) =>
   icon ? (
-    icon.includes(':') ? <Icon icon={icon} width="20" height="20" /> : <span className="w-5 text-center">{icon}</span>
+    icon.includes(':') ? <Icon icon={icon} width="16" height="16" /> : <span className="w-4 text-center text-[13px]">{icon}</span>
   ) : (
-    <Icon icon={open ? 'mdi:folder-open-outline' : 'mdi:folder-outline'} width="20" height="20" />
+    <Icon icon={open ? 'mdi:folder-open-outline' : 'mdi:folder-outline'} width="16" height="16" />
   );
 
 type RowActions = {
@@ -57,8 +57,8 @@ const NotebookRow = observer(
         <div
           {...{ [NOTEBOOK_DROP_ATTR]: id }}
           title={notebooks.isDraggingNote ? t('drop-to-move-to-notebook') : name}
-          className={`${SideBarItem} relative group !gap-1 ${isSelected ? '!bg-primary !text-primary-foreground' : ''} ${
-            isDropTarget ? 'ring-2 ring-primary bg-primary/10' : ''
+          className={`${SideBarItem} relative group !gap-1 ${isSelected ? '!bg-selected !text-foreground font-medium' : ''} ${
+            isDropTarget ? 'ring-2 ring-gold bg-gold-soft' : ''
           }`}
           onClick={() => {
             openNotebook(id);
@@ -79,9 +79,9 @@ const NotebookRow = observer(
             <NotebookIcon icon={meta?.icon} open={isExpanded} />
           </span>
           <span className="truncate font-normal">{name}</span>
-          {(meta?.noteCount ?? 0) > 0 && <span className="text-xs opacity-50 ml-1">{meta.noteCount}</span>}
+          {(meta?.noteCount ?? 0) > 0 && <span className="ml-auto text-[11px] text-subtle group-hover:hidden">{meta.noteCount}</span>}
 
-          <span className="ml-auto flex items-center opacity-0 group-hover:opacity-100 !transition-all">
+          <span className="ml-auto hidden items-center group-hover:flex">
             <span
               role="button"
               aria-label={t('new-sub-notebook')}
@@ -197,7 +197,7 @@ export const NotebookPanel = observer(() => {
 
   return (
     <>
-      <div className="ml-2 mt-2 mb-1 flex items-center text-xs font-bold text-primary group/nbhead">
+      <div className="ml-2 mt-4 mb-1 flex items-center text-[11px] font-medium tracking-wide text-subtle group/nbhead">
         <span>{t('notebooks')}</span>
         <button
           aria-label={t('new-notebook')}

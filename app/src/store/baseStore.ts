@@ -184,7 +184,7 @@ export class BaseStore implements Store {
   });
 
   sidebarCollapsed = new StorageState<boolean>({
-    key: 'sidebar-collapsed',
+    key: 'xishi-sidebar-collapsed',
     default: false,
   });
 

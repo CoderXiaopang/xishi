@@ -48,9 +48,10 @@ type IProps = {
   withoutOutline?: boolean,
   initialData?: { file?: File, text?: string },
   showTopToolbar?: boolean
+  hideSendButton?: boolean
 }
 
-const Editor = observer(({ content, onChange, onSend, isSendLoading, originFiles, originReference = [], mode, onHeightChange, hiddenToolbar = false, withoutOutline = false, initialData, showTopToolbar = false }: IProps) => {
+const Editor = observer(({ content, onChange, onSend, isSendLoading, originFiles, originReference = [], mode, onHeightChange, hiddenToolbar = false, withoutOutline = false, initialData, showTopToolbar = false, hideSendButton = false }: IProps) => {
   const cardRef = React.useRef(null)
   const isPc = useMediaQuery('(min-width: 768px)')
   const store = useLocalObservable(() => new EditorStore())
@@ -130,7 +131,7 @@ const Editor = observer(({ content, onChange, onSend, isSendLoading, originFiles
       {store.showIsEditText && <div className="text-red-500 text-xs mr-2">{t('edited')}</div>}
       {isPc && !showTopToolbar && <FullScreenButton isFullscreen={store.isFullscreen} onClick={handleFullScreenToggle} />}
       <ViewModeButton viewMode={store.viewMode} />
-      <SendButton store={store} isSendLoading={isSendLoading} />
+      {!hideSendButton && <SendButton store={store} isSendLoading={isSendLoading} />}
     </div>
   );
 

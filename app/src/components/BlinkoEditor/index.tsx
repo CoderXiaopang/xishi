@@ -17,9 +17,11 @@ type IProps = {
   withoutOutline?: boolean,
   initialData?: { file?: File, text?: string },
   showTopToolbar?: boolean
+  /** The host saves on its own (the notes workspace autosaves), so no send button. */
+  autoSave?: boolean
 }
 
-export const BlinkoEditor = observer(({ mode, onSended, onHeightChange, isInDialog, withoutOutline, initialData, showTopToolbar = false }: IProps) => {
+export const BlinkoEditor = observer(({ mode, onSended, onHeightChange, isInDialog, withoutOutline, initialData, showTopToolbar = false, autoSave = false }: IProps) => {
   const { t } = useTranslation()
   const isCreateMode = mode == 'create'
   const blinko = RootStore.Get(BlinkoStore)
@@ -134,6 +136,7 @@ export const BlinkoEditor = observer(({ mode, onSended, onHeightChange, isInDial
       withoutOutline={withoutOutline}
       initialData={initialData}
       showTopToolbar={showTopToolbar}
+      hideSendButton={autoSave}
       onHeightChange={() => {
         onHeightChange?.(editorRef.current?.clientHeight ?? 75)
         if (editorRef.current) {
