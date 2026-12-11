@@ -51,3 +51,7 @@ CONTRIBUTING.md
 **/target
 
 !**/dist-js/*
+# local secrets
+.env
+.env.*
+!.env.deploy.example

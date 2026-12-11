@@ -1,0 +1,58 @@
+# 夕拾 Xishi: build from this repo and run with its own PostgreSQL.
+#
+#   cp .env.deploy.example .env.deploy   # then set a random XISHI_SECRET and DB password
+#   docker compose -f docker-compose.xishi.yml --env-file .env.deploy up -d --build
+#
+# Open http://localhost:${XISHI_PORT:-1112}; the first account you register becomes the admin.
+
+services:
+  xishi:
+    build:
+      context: .
+      dockerfile: dockerfile
+      args:
+        USE_MIRROR: ${USE_MIRROR:-false}
+    image: xishi:local
+    container_name: xishi
+    environment:
+      NODE_ENV: production
+      NEXTAUTH_URL: ${XISHI_URL:-http://localhost:1112}
+      NEXT_PUBLIC_BASE_URL: ${XISHI_URL:-http://localhost:1112}
+      NEXTAUTH_SECRET: ${XISHI_SECRET:?set XISHI_SECRET in .env.deploy}
+      DATABASE_URL: postgresql://xishi:${XISHI_DB_PASSWORD:?set XISHI_DB_PASSWORD}@xishi-db:5432/xishi
+      # Plain http on localhost: secure cookies would be rejected by the browser.
+      DISABLE_SECURE_COOKIE: ${DISABLE_SECURE_COOKIE:-true}
+      TZ: ${TZ:-Asia/Shanghai}
+    volumes:
+      - xishi-data:/app/.blinko
+    ports:
+      - ${XISHI_PORT:-1112}:1111
+    depends_on:
+      xishi-db:
+        condition: service_healthy
+    restart: unless-stopped
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  xishi-db:
+    image: postgres:16-alpine
+    container_name: xishi-db
+    environment:
+      POSTGRES_DB: xishi
+      POSTGRES_USER: xishi
+      POSTGRES_PASSWORD: ${XISHI_DB_PASSWORD:?set XISHI_DB_PASSWORD}
+      TZ: ${TZ:-Asia/Shanghai}
+    volumes:
+      - xishi-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "xishi", "-d", "xishi"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  xishi-data:
+  xishi-db:

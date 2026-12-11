@@ -39,3 +39,5 @@ flatpak-build/
 flatpak-repo/
 .flatpak-builder/
 *.flatpak
+
+.env.deploy
