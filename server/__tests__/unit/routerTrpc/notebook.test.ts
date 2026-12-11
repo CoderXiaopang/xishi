@@ -13,7 +13,11 @@ const notebook = {
   delete: mock((_args: any) => Promise.resolve({})),
 };
 const executeRaw = mock((..._args: any[]) => Promise.resolve(0));
-const notes = {};
+const notes = {
+  findMany: mock((_args: any) => Promise.resolve([] as any[])),
+  count: mock((_args: any) => Promise.resolve(0)),
+};
+mock.module('@prisma/client', () => ({ Prisma: {} }));
 mock.module('@server/prisma', () => ({ prisma: { notebook, notes, $executeRaw: executeRaw } }));
 
 /** Values interpolated into the last $executeRaw tagged template. */
@@ -94,5 +98,33 @@ describe('notebook router', () => {
   test('moveNotes to null removes notes from any notebook', async () => {
     await call('moveNotes', { noteIds: [3], notebookId: null });
     expect(lastRawValues()).toEqual([null, [3], 7]);
+  });
+
+  const listInput = (over: any = {}) => ({ notebookId: null, view: 'all', includeSubNotebooks: true, searchText: '', sort: 'updated', page: 1, size: 50, ...over });
+
+  test('noteList: notebook view includes sub-notebooks and flash notes, scoped to the caller', async () => {
+    notebook.findMany.mockImplementationOnce(() => Promise.resolve([{ id: 1, parentId: null }, { id: 2, parentId: 1 }, { id: 3, parentId: null }]));
+    notes.findMany.mockImplementationOnce(() =>
+      Promise.resolve([{ id: 5, content: '# Plan\nship it', type: 1, isTop: false, notebookId: 2, createdAt: new Date(), updatedAt: new Date(), notebook: { name: 'B' } }]),
+    );
+    notes.count.mockImplementationOnce(() => Promise.resolve(1));
+    const res = await call('noteList', listInput({ notebookId: 1, searchText: ' api ' }));
+    const where = notes.findMany.mock.calls.at(-1)![0].where;
+    expect(where).toMatchObject({ accountId: 7, isRecycle: false, isArchived: false, notebookId: { in: [1, 2] }, type: { in: [1, 0] } });
+    expect(where.content).toEqual({ contains: 'api', mode: 'insensitive' });
+    expect(res).toEqual({ total: 1, items: [expect.objectContaining({ id: 5, title: 'Plan', snippet: 'ship it', notebookName: 'B' })] });
+  });
+
+  test('noteList: special views and title sort', async () => {
+    await call('noteList', listInput({ view: 'unfiled' }));
+    expect(notes.findMany.mock.calls.at(-1)![0].where).toMatchObject({ type: 1, notebookId: null });
+    await call('noteList', listInput({ view: 'pinned' }));
+    expect(notes.findMany.mock.calls.at(-1)![0].where.isTop).toBe(true);
+
+    notes.findMany.mockImplementationOnce(() =>
+      Promise.resolve(['b', 'a', 'c'].map((t, i) => ({ id: i, content: t, type: 1, isTop: t === 'c', notebookId: null, createdAt: new Date(), updatedAt: new Date(), notebook: null }))),
+    );
+    const res = await call('noteList', listInput({ sort: 'title' }));
+    expect(res.items.map((i: any) => i.title)).toEqual(['c', 'a', 'b']);
   });
 });

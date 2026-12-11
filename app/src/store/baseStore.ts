@@ -20,8 +20,7 @@ export class BaseStore implements Store {
     },
     {
       title: 'notes',
-      shallow: true,
-      href: '/?path=notes',
+      href: '/notes',
       icon: 'hugeicons:note',
     },
     {
@@ -159,6 +158,8 @@ export class BaseStore implements Store {
         this.currentTitle = 'todo';
       } else if (searchParams.get('path') == 'archived') {
         this.currentTitle = 'archived';
+      } else if (location.pathname == '/notes') {
+        this.currentTitle = 'notes';
       } else if (location.pathname == '/tasks') {
         this.currentTitle = 'todo';
       } else if (location.pathname == '/resources') {

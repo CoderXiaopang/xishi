@@ -18,6 +18,9 @@ import { cache } from '@shared/lib/cache';
 import { AiModelFactory } from '@server/aiServer/aiModelFactory';
 import { authProcedure, demoAuthMiddleware, publicProcedure, router } from '@server/middleware';
 
+/** Minimum gap between two history snapshots of the same note. */
+const HISTORY_SNAPSHOT_INTERVAL_MS = 10 * 60 * 1000;
+
 const extractHashtags = (input: string): string[] => {
   const withoutCodeBlocks = input.replace(/```[\s\S]*?```/g, '');
   const hashtagRegex = /(?<!:\/\/)(?<=\s|^)#[^\s#]+(?=\s|$)/g;
@@ -1008,10 +1011,14 @@ export const noteRouter = router({
             const latestVersion = await tx.noteHistory.findFirst({
               where: { noteId: id },
               orderBy: { version: 'desc' },
-              select: { version: true },
+              select: { version: true, createdAt: true },
             });
 
-            await tx.noteHistory.create({
+            // Xishi auto-saves while typing: keep one snapshot per editing burst
+            // instead of one per keystroke pause.
+            const recentlySnapshotted =
+              latestVersion?.createdAt && Date.now() - latestVersion.createdAt.getTime() < HISTORY_SNAPSHOT_INTERVAL_MS;
+            if (!recentlySnapshotted) await tx.noteHistory.create({
               data: {
                 noteId: id,
                 content: existingNote.content,

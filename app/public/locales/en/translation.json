@@ -893,5 +893,22 @@
   "weekly-report-tz": "Time zone",
   "weekly-report-generating": "Writing the weekly report…",
   "weekly-report-done": "Weekly report for {{label}} is ready",
-  "weekly-report-empty": "Nothing recorded for {{label}}, no report written"
+  "weekly-report-empty": "Nothing recorded for {{label}}, no report written",
+  "untitled": "Untitled",
+  "move-to-trash": "Move to trash",
+  "move-to-trash-confirm": "Move this note to the trash? You can restore it from the trash.",
+  "sort-by-updated": "Last edited",
+  "sort-by-created": "Date created",
+  "sort-by-title": "Title",
+  "new-note": "New note",
+  "recent": "Recent",
+  "unfiled": "Unfiled",
+  "search-in-list": "Search this list",
+  "no-search-results": "No matching notes",
+  "notebook-empty": "No notes here yet",
+  "load-more": "Load more",
+  "saving": "Saving…",
+  "saved": "Saved",
+  "save-failed": "Save failed",
+  "select-a-note": "Pick a note on the left, or create one"
 }

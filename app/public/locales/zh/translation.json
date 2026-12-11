@@ -910,5 +910,22 @@
   "weekly-report-tz": "时区",
   "weekly-report-generating": "正在写周报…",
   "weekly-report-done": "{{label}} 的周报写好了",
-  "weekly-report-empty": "{{label}} 没有任务和笔记记录，未生成周报"
+  "weekly-report-empty": "{{label}} 没有任务和笔记记录，未生成周报",
+  "untitled": "无标题",
+  "move-to-trash": "移到回收站",
+  "move-to-trash-confirm": "把这篇笔记移到回收站？之后可以在回收站里恢复。",
+  "sort-by-updated": "按编辑时间",
+  "sort-by-created": "按创建时间",
+  "sort-by-title": "按标题",
+  "new-note": "新建笔记",
+  "recent": "最近",
+  "unfiled": "未归档",
+  "search-in-list": "在当前列表中搜索",
+  "no-search-results": "没有找到匹配的笔记",
+  "notebook-empty": "这里还没有笔记",
+  "load-more": "加载更多",
+  "saving": "保存中…",
+  "saved": "已保存",
+  "save-failed": "保存失败",
+  "select-a-note": "从左侧选一篇笔记，或新建一篇"
 }

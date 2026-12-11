@@ -184,7 +184,7 @@ export const NotebookPanel = observer(() => {
       onConfirm: async () => {
         await notebooks.remove(id);
         RootStore.Get(DialogStandaloneStore).close();
-        if (blinko.noteListFilterConfig.notebookId === id) navigate('/?path=all', { replace: true });
+        if (blinko.noteListFilterConfig.notebookId === id) navigate('/notes', { replace: true });
       },
     });
   };
@@ -192,7 +192,7 @@ export const NotebookPanel = observer(() => {
   const openNotebook = (id: number) => {
     // @ts-ignore same pattern as the tag panel
     base.currentRouter = blinko.allTagRouter;
-    navigate('/?path=all&notebookId=' + id);
+    navigate('/notes?notebookId=' + id);
   };
 
   return (

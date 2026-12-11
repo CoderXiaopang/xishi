@@ -229,7 +229,8 @@ export const GlobalSearch = observer(({ isOpen, onOpenChange }: GlobalSearchProp
 
   // Navigation methods
   const navigateToNote = (note: Note) => {
-    navigate(`/detail?id=${note.id}`);
+    // notes open in the three-pane workspace, flash notes keep the card view
+    navigate(note.type === 1 ? `/notes?id=${note.id}` : `/detail?id=${note.id}`);
     onOpenChange(false);
   };
 
