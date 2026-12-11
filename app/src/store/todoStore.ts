@@ -11,6 +11,7 @@ import i18n from '@/lib/i18n';
 export type TodoItem = Awaited<ReturnType<typeof api.todos.list.mutate>>[number];
 export type TodoStatus = 'todo' | 'doing' | 'done';
 export type TodoView = 'list' | 'board' | 'calendar';
+export type CalendarMode = 'month' | 'week' | 'day';
 
 export const TODO_STATUSES: TodoStatus[] = ['todo', 'doing', 'done'];
 
@@ -59,6 +60,9 @@ export class TodoStore implements Store {
   loading = false;
   view = new StorageState<TodoView>({ key: 'xishi-todo-view', default: 'list' });
   calendarMonth = dayjs().startOf('month').toDate();
+  calendarMode = new StorageState<CalendarMode>({ key: 'xishi-calendar-mode', default: 'month' });
+  /** any day inside the week/day shown by the time grid */
+  calendarAnchor = dayjs().startOf('day').toDate();
   searchText = '';
 
   constructor() {
@@ -169,5 +173,18 @@ export class TodoStore implements Store {
 
   goToday() {
     this.calendarMonth = dayjs().startOf('month').toDate();
+    this.calendarAnchor = dayjs().startOf('day').toDate();
+  }
+
+  /** Previous/next page of the calendar in its current mode. */
+  shiftCalendar(delta: number) {
+    const mode = (this.calendarMode.value ?? 'month') as CalendarMode;
+    if (mode === 'month') return this.shiftMonth(delta);
+    this.calendarAnchor = dayjs(this.calendarAnchor).add(delta, mode === 'week' ? 'week' : 'day').toDate();
+  }
+
+  openDay(day: Date) {
+    this.calendarAnchor = dayjs(day).startOf('day').toDate();
+    this.calendarMode.setValue('day');
   }
 }

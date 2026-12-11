@@ -137,7 +137,7 @@ export const NotePane = observer(({ noteId, onBack, className }: { noteId: numbe
         <Button
           size="sm"
           variant="light"
-          className="text-desc max-w-[220px]"
+          className="text-desc max-w-[220px] min-w-[76px] shrink"
           startContent={<Icon icon="mingcute:folder-line" width={15} />}
           onPress={() =>
             note &&
@@ -150,8 +150,13 @@ export const NotePane = observer(({ noteId, onBack, className }: { noteId: numbe
         >
           <span className="truncate">{nbName ?? t('no-notebook')}</span>
         </Button>
-        <span className={`text-xs ${ws.saveState === 'error' ? 'text-danger' : 'text-ignore'}`}>{saveLabel}</span>
-        <div className="ml-auto flex items-center gap-1">
+        <span className={`text-xs whitespace-nowrap hidden 2xl:inline ${ws.saveState === 'error' ? 'text-danger' : 'text-ignore'}`}>{saveLabel}</span>
+        {/* narrow screens: just a dot for the save state */}
+        <span
+          title={saveLabel}
+          className={`2xl:hidden w-1.5 h-1.5 rounded-full shrink-0 ${ws.saveState === 'error' ? 'bg-danger' : ws.saveState === 'saving' || ws.saveState === 'dirty' ? 'bg-warning animate-pulse' : 'bg-success/70'}`}
+        />
+        <div className="ml-auto flex items-center gap-1 shrink-0">
           {note && <div id={`editor-top-toolbar-${note.id}`} className="flex items-center" />}
           <Tooltip content={isTop ? t('cancel-top') : t('top')}>
             <Button isIconOnly size="sm" variant="light" onPress={() => note && ws.setPinned(note.id!, !isTop)}>

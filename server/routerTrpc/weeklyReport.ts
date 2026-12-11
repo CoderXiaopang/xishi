@@ -1,6 +1,7 @@
 import { router, authProcedure, demoAuthMiddleware } from '@server/middleware';
 import { z } from 'zod';
-import { weekRange, safeTz } from '../lib/weeklyReport';
+import { TRPCError } from '@trpc/server';
+import { customRange, monthRange, weekRange, safeTz } from '../lib/weeklyReport';
 import { generateWeeklyReport, getSettings, saveSettings } from '../lib/weeklyReportService';
 
 const langSchema = z.enum(['zh', 'en']);
@@ -31,11 +32,16 @@ export const weeklyReportRouter = router({
 
   generate: authProcedure
     .use(demoAuthMiddleware)
-    .meta({ openapi: { method: 'POST', path: '/v1/weekly-report/generate', summary: 'Generate a weekly report note now', protect: true, tags: ['WeeklyReport'] } })
+    .meta({ openapi: { method: 'POST', path: '/v1/weekly-report/generate', summary: 'Generate a weekly, monthly or custom-period report note now', protect: true, tags: ['WeeklyReport'] } })
     .input(
       z.object({
-        /** 0 = this week, -1 = last week … */
+        /** week (default), month, or custom from/to dates */
+        period: z.enum(['week', 'month', 'custom']).default('week'),
+        /** 0 = this week/month, -1 = the previous one … */
         weekOffset: z.number().int().min(-52).max(0).default(0),
+        /** custom period: inclusive dates YYYY-MM-DD */
+        from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+        to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
         lang: langSchema.optional(),
         tz: z.string().max(64).optional(),
       }),
@@ -45,9 +51,18 @@ export const weeklyReportRouter = router({
       const accountId = Number(ctx.id);
       const settings = await getSettings(accountId);
       const tz = safeTz(input.tz ?? settings.tz);
+      let range;
+      if (input.period === 'custom') {
+        if (!input.from || !input.to) throw new TRPCError({ code: 'BAD_REQUEST', message: 'from and to are required for a custom period' });
+        try {
+          range = customRange(input.from, input.to, tz);
+        } catch (e: any) {
+          throw new TRPCError({ code: 'BAD_REQUEST', message: e.message });
+        }
+      } else range = input.period === 'month' ? monthRange(new Date(), tz, input.weekOffset) : weekRange(new Date(), tz, input.weekOffset);
       return generateWeeklyReport({
         accountId,
-        range: weekRange(new Date(), tz, input.weekOffset),
+        range,
         lang: input.lang ?? settings.lang,
         tz,
         notebookId: settings.notebookId,

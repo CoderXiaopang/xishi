@@ -50,7 +50,7 @@ const TaskEditorForm = observer(({ item, preset }: { item?: TodoItem; preset?: P
     description: item?.description ?? '',
     status: (item?.status ?? preset?.status ?? 'todo') as TodoStatus,
     priority: item?.priority ?? preset?.priority ?? 0,
-    startAt: toInput(item?.startAt, allDay),
+    startAt: toInput(item?.startAt ?? preset?.startAt, allDay),
     dueAt: toInput(item?.dueAt ?? preset?.dueAt, allDay),
     notebookId: item?.notebookId ?? preset?.notebookId ?? null,
   });

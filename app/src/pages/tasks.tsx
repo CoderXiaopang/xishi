@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { observer } from 'mobx-react-lite';
 import { useTranslation } from 'react-i18next';
-import { Button, Input, Tab, Tabs } from '@heroui/react';
+import { Button, Input, Tab, Tabs, Tooltip } from '@heroui/react';
 import { RootStore } from '@/store';
 import { TodoStore, TodoView } from '@/store/todoStore';
 import { NotebookStore } from '@/store/notebookStore';
@@ -11,6 +11,7 @@ import { showTaskEditor } from '@/components/Todo/TaskEditor';
 import { TaskBoardView, TaskCalendarView, TaskListView } from '@/components/Todo/TaskViews';
 import { WeeklyReportButton } from '@/components/Todo/WeeklyReport';
 import { parseQuickAdd } from '@/lib/quickDate';
+import { parseTasksWithAI, showParsedTasks } from '@/components/Todo/AiTaskParse';
 
 
 const Page = observer(() => {
@@ -24,6 +25,16 @@ const Page = observer(() => {
     store.load();
     notebooks.refresh();
   }, []);
+
+  const [parsing, setParsing] = useState(false);
+  const submitWithAI = async () => {
+    const text = quick.trim();
+    if (!text || parsing) return;
+    setParsing(true);
+    const tasks = await parseTasksWithAI(text);
+    setParsing(false);
+    if (tasks) showParsedTasks(tasks, () => setQuick(''));
+  };
 
   const submitQuick = async () => {
     const { title, dueAt } = parseQuickAdd(quick.trim());
@@ -68,8 +79,17 @@ const Page = observer(() => {
         value={quick}
         onValueChange={setQuick}
         startContent={<Icon icon="mingcute:add-circle-line" width={18} className="text-desc" />}
+        endContent={
+          <Tooltip content={t('ai-parse-tooltip')}>
+            <Button size="sm" variant="light" isLoading={parsing} isDisabled={!quick.trim()} onPress={submitWithAI} startContent={!parsing && <Icon icon="mingcute:sparkles-line" width={15} />} className="min-w-0 h-7 px-2 text-xs">
+              {t('ai-parse')}
+            </Button>
+          </Tooltip>
+        }
         onKeyDown={(e) => {
-          if (e.key === 'Enter' && !e.nativeEvent.isComposing) submitQuick();
+          if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+          if (e.metaKey || e.ctrlKey) submitWithAI();
+          else submitQuick();
         }}
       />
 

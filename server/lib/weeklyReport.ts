@@ -47,7 +47,10 @@ export function safeTz(tz: string | undefined | null): string {
   }
 }
 
-export type WeekRange = { from: Date; to: Date; key: string; label: string };
+export type ReportPeriod = 'week' | 'month' | 'custom';
+export type WeekRange = { from: Date; to: Date; key: string; label: string; period?: ReportPeriod };
+/** Alias: a report covers any range, not only a week. */
+export type ReportRange = WeekRange;
 
 /** Monday 00:00 → next Monday 00:00 (exclusive) in `tz`, shifted by `offsetWeeks`. */
 export function weekRange(anchor: Date, tz: string, offsetWeeks = 0): WeekRange {
@@ -60,6 +63,30 @@ export function weekRange(anchor: Date, tz: string, offsetWeeks = 0): WeekRange 
     key: monday.format('YYYY-MM-DD'),
     label: `${monday.format('YYYY-MM-DD')} ~ ${nextMonday.subtract(1, 'day').format('MM-DD')}`,
   };
+}
+
+/** First of the month 00:00 → first of next month (exclusive) in `tz`, shifted by `offsetMonths`. */
+export function monthRange(anchor: Date, tz: string, offsetMonths = 0): ReportRange {
+  const first = dayjs(anchor).tz(safeTz(tz)).startOf('month').add(offsetMonths, 'month');
+  return { from: first.toDate(), to: first.add(1, 'month').toDate(), key: `M${first.format('YYYY-MM')}`, label: first.format('YYYY-MM'), period: 'month' };
+}
+
+/** Inclusive calendar dates YYYY-MM-DD → [from 00:00, day after `to` 00:00) in `tz`. Max 366 days. */
+export function customRange(fromDate: string, toDate: string, tz: string): ReportRange {
+  const z = safeTz(tz);
+  let a = dayjs.tz(fromDate, 'YYYY-MM-DD', z).startOf('day');
+  let b = dayjs.tz(toDate, 'YYYY-MM-DD', z).startOf('day');
+  if (!a.isValid() || !b.isValid()) throw new Error('Invalid date range');
+  if (b.isBefore(a)) [a, b] = [b, a];
+  if (b.diff(a, 'day') > 366) throw new Error('Date range is too long (max 1 year)');
+  const label = a.year() === b.year() ? `${a.format('YYYY-MM-DD')} ~ ${b.format('MM-DD')}` : `${a.format('YYYY-MM-DD')} ~ ${b.format('YYYY-MM-DD')}`;
+  return { from: a.toDate(), to: b.add(1, 'day').toDate(), key: `C${a.format('YYYY-MM-DD')}_${b.format('YYYY-MM-DD')}`, label, period: 'custom' };
+}
+
+/** Length of the "coming up" window after the range: as long as the range, between 7 and 31 days. */
+export function lookaheadMs(range: ReportRange) {
+  const day = 24 * 3600 * 1000;
+  return Math.max(7 * day, Math.min(31 * day, range.to.getTime() - range.from.getTime()));
 }
 
 /**
@@ -118,17 +145,20 @@ function taskLine(t: ReportTask, tz: string) {
 }
 
 export function buildReportInput(d: WeekData, tz: string): string {
-  const out: string[] = [`Week: ${d.range.label}`];
+  const period = d.range.period ?? 'week';
+  const span = period === 'week' ? 'this week' : 'in this period';
+  const next = `soon (by ${dayjs(d.range.to.getTime() + lookaheadMs(d.range) - 1).tz(tz).format('MM-DD')})`;
+  const out: string[] = [`${period === 'week' ? 'Week' : period === 'month' ? 'Month' : 'Period'}: ${d.range.label}`];
   const section = (title: string, items: ReportTask[]) => {
     out.push(`\n## ${title} (${items.length})`);
     out.push(items.length ? items.map((t) => taskLine(t, tz)).join('\n') : '- (none)');
   };
-  section('Tasks completed this week', d.done);
+  section(`Tasks completed ${span}`, d.done);
   section('Tasks in progress', d.doing);
   section('Open tasks past due', d.overdue);
-  section('Open tasks due next week', d.nextWeek);
-  out.push(`\nNew tasks added this week: ${d.createdCount}`);
-  out.push(`\n## Notes written or edited this week (${d.notes.length})`);
+  section(`Open tasks due ${next}`, d.nextWeek);
+  out.push(`\nNew tasks added ${span}: ${d.createdCount}`);
+  out.push(`\n## Notes written or edited ${span} (${d.notes.length})`);
   let used = out.join('\n').length;
   let skipped = 0;
   for (const n of d.notes) {
@@ -145,35 +175,53 @@ export function buildReportInput(d: WeekData, tz: string): string {
   return out.join('\n');
 }
 
-export function reportInstructions(lang: ReportLang): string {
+const PERIOD_WORDS = {
+  zh: {
+    week: { name: '周报', overview: '本周概览', next: '下周计划', span: '本周', limit: 600 },
+    month: { name: '月报', overview: '本月概览', next: '下月计划', span: '本月', limit: 1000 },
+    custom: { name: '阶段报告', overview: '本期概览', next: '下一步计划', span: '这段时间', limit: 1000 },
+  },
+  en: {
+    week: { name: 'weekly report', overview: 'Highlights', next: 'Next week', span: 'this week', limit: 400 },
+    month: { name: 'monthly report', overview: 'Highlights', next: 'Next month', span: 'this month', limit: 700 },
+    custom: { name: 'period report', overview: 'Highlights', next: 'Next steps', span: 'this period', limit: 700 },
+  },
+} as const;
+
+export function reportInstructions(lang: ReportLang, period: ReportPeriod = 'week'): string {
   if (lang === 'en') {
-    return `You write a concise personal weekly report in English from the user's tasks and notes.
+    const w = PERIOD_WORDS.en[period];
+    return `You write a concise personal ${w.name} in English from the user's tasks and notes for ${w.span}.
 Rules:
 - Use only facts present in the input. Never invent work, numbers or people.
-- Markdown with these level-2 sections, skipping any that would be empty: "Highlights", "Done", "In progress", "Notes & projects", "Risks / overdue", "Next week".
+- Markdown with these level-2 sections, skipping any that would be empty: "${w.overview}", "Done", "In progress", "Notes & projects", "Risks / overdue", "${w.next}".
 - Group related items by project or notebook (shown in {braces}). Merge duplicates.
-- Bullet points, short and specific. Under 400 words.
+- Bullet points, short and specific. Under ${w.limit} words.
 - Do not add a title, a date line, or any closing remarks; do not use # tags.`;
   }
-  return `你根据用户本周的任务和笔记，用中文写一份简洁的个人周报。
+  const w = PERIOD_WORDS.zh[period];
+  return `你根据用户${w.span}的任务和笔记，用中文写一份简洁的个人${w.name}。
 规则：
 - 只使用输入里出现的事实，不要编造工作内容、数字或人名。
-- 使用 Markdown 二级标题，依次为：「本周概览」「已完成」「进行中」「笔记与项目进展」「风险与逾期」「下周计划」；某一节没有内容就省略。
+- 使用 Markdown 二级标题，依次为：「${w.overview}」「已完成」「进行中」「笔记与项目进展」「风险与逾期」「${w.next}」；某一节没有内容就省略。
 - 按项目或笔记本（输入里用 {花括号} 标出）归类相关条目，合并重复项。
-- 用要点列表，简短具体，全文不超过 600 字。
+- 用要点列表，简短具体，全文不超过 ${w.limit} 字。
 - 不要写标题、日期行或结束语，不要使用 # 标签。`;
 }
 
-export function reportTitle(lang: ReportLang, range: WeekRange) {
-  return lang === 'en' ? `Weekly report · ${range.label}` : `周报 · ${range.label}`;
+const TITLES = { zh: { week: '周报', month: '月报', custom: '阶段报告' }, en: { week: 'Weekly report', month: 'Monthly report', custom: 'Report' } } as const;
+const TAGS = { zh: { week: '#周报', month: '#月报', custom: '#阶段报告' }, en: { week: '#weekly-report', month: '#monthly-report', custom: '#report' } } as const;
+
+export function reportTitle(lang: ReportLang, range: ReportRange) {
+  return `${TITLES[lang][range.period ?? 'week']} · ${range.label}`;
 }
 
-export function reportTag(lang: ReportLang) {
-  return lang === 'en' ? '#weekly-report' : '#周报';
+export function reportTag(lang: ReportLang, period: ReportPeriod = 'week') {
+  return TAGS[lang][period];
 }
 
 /** Final note markdown: title, AI body, tag and a hidden marker used to exclude old reports. */
 export function composeReportNote(lang: ReportLang, range: WeekRange, body: string) {
   const cleaned = body.trim().replace(/^#\s+.*\n+/, '');
-  return `# ${reportTitle(lang, range)}\n\n${cleaned}\n\n${reportTag(lang)}\n\n<!-- ${WEEKLY_REPORT_MARKER} ${range.key} -->\n`;
+  return `# ${reportTitle(lang, range)}\n\n${cleaned}\n\n${reportTag(lang, range.period ?? 'week')}\n\n<!-- ${WEEKLY_REPORT_MARKER} ${range.key} -->\n`;
 }

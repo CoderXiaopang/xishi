@@ -15,6 +15,7 @@ import { Icon } from '@/components/Common/Iconify/icons';
 import { api } from '@/lib/trpc';
 import { parseQuickAdd } from '@/lib/quickDate';
 import { NoteType } from '@shared/lib/types';
+import { formatParsedWhen, parseTasksWithAI } from '@/components/Todo/AiTaskParse';
 
 export type CaptureKind = 'spark' | 'task' | 'note';
 const KINDS: CaptureKind[] = ['spark', 'task', 'note'];
@@ -24,7 +25,7 @@ const KIND_META: Record<CaptureKind, { icon: string; label: string }> = {
   note: { icon: 'hugeicons:note', label: 'note' },
 };
 
-type Captured = { key: number; kind: CaptureKind; id: number; text: string; due?: Date };
+type Captured = { key: number; kind: CaptureKind; id: number; text: string; due?: Date; when?: string };
 
 /** Global quick capture: Option/Alt + N from anywhere, Enter saves and keeps the box open. */
 export class QuickCaptureStore implements Store {
@@ -79,6 +80,29 @@ export class QuickCaptureStore implements Store {
     } catch (e: any) {
       // the text stays in the (persisted) draft, nothing is lost
       if (e?.message) RootStore.Get(ToastPlugin).error(e.message);
+    } finally {
+      runInAction(() => (this.saving = false));
+    }
+  }
+
+  /** Task mode, Cmd/Ctrl+Enter: let the AI split the text into tasks and add them all (each undoable). */
+  async saveWithAI() {
+    const raw = (this.draft.value ?? '').trim();
+    if (!raw || this.saving) return;
+    this.saving = true;
+    try {
+      const tasks = await parseTasksWithAI(raw);
+      if (!tasks) return;
+      const todos = RootStore.Get(TodoStore);
+      const added: Captured[] = [];
+      for (const t of tasks) {
+        const todo = await todos.create({ title: t.title, startAt: t.startAt, dueAt: t.dueAt, allDay: t.allDay, priority: t.priority, notebookId: t.notebookId });
+        if (todo) added.push({ key: ++this.seq, kind: 'task', id: todo.id, text: t.title, when: formatParsedWhen(t) });
+      }
+      runInAction(() => {
+        this.captured.unshift(...added.reverse());
+        if (added.length) this.draft.setValue('');
+      });
     } finally {
       runInAction(() => (this.saving = false));
     }
@@ -175,7 +199,10 @@ export const QuickCapture = observer(() => {
           onChange={(e) => store.draft.setValue(e.target.value)}
           onKeyDown={(e) => {
             if (e.nativeEvent.isComposing) return;
-            if (e.key === 'Enter' && !e.shiftKey) {
+            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && kind === 'task') {
+              e.preventDefault();
+              store.saveWithAI();
+            } else if (e.key === 'Enter' && !e.shiftKey) {
               e.preventDefault();
               store.save();
             } else if (e.key === 'Tab') {
@@ -198,7 +225,7 @@ export const QuickCapture = observer(() => {
               <span key={c.key} className="flex items-center gap-1 rounded-full bg-default-100 pl-2 pr-1 py-0.5 text-xs max-w-[260px]">
                 <Icon icon={KIND_META[c.kind].icon} width={12} className="shrink-0 text-desc" />
                 <span className="truncate">{c.text.replace(/\s+/g, ' ')}</span>
-                {c.due && <span className="text-desc shrink-0">{dayjs(c.due).format('MM-DD')}</span>}
+                {(c.when || c.due) && <span className="text-desc shrink-0">{c.when || dayjs(c.due).format('MM-DD')}</span>}
                 <Tooltip content={t('undo')}>
                   <button className="shrink-0 rounded-full p-0.5 hover:bg-default-200" onClick={() => store.undo(c)}>
                     <Icon icon="mingcute:close-line" width={12} />
@@ -212,6 +239,7 @@ export const QuickCapture = observer(() => {
           <span>↵ {t('save')}</span>
           <span>⇧↵ {t('new-line')}</span>
           <span>Tab {t('switch-type')}</span>
+          {kind === 'task' && <span>{navigator.platform.includes('Mac') ? '⌘' : 'Ctrl+'}↵ {t('ai-parse')}</span>}
           <span>Esc {t('close')}</span>
           {store.saving && <span className="ml-auto text-primary">{t('saving')}</span>}
           {!store.saving && store.captured.length > 0 && <span className="ml-auto">{t('captured-n', { count: store.captured.length })}</span>}

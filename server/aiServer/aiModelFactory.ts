@@ -1,5 +1,6 @@
 import { LLMProvider, EmbeddingProvider, AudioProvider, AiUtilities } from './providers';
 import { reportInstructions } from '@server/lib/weeklyReport';
+import { TASK_PARSE_INSTRUCTIONS } from '@server/lib/taskParse';
 import { upsertBlinkoTool } from './tools/createBlinko';
 import { createCommentTool } from './tools/createComment';
 import { LibSQLVector } from "@mastra/libsql";
@@ -510,9 +511,15 @@ export class AiModelFactory {
   // Xishi: weekly report writer; the system prompt depends on the report language.
   static WeeklyReportAgent = AiModelFactory.#createAgentFactory(
     'Xishi Weekly Report Agent',
-    (lang?: string) => reportInstructions(lang === 'en' ? 'en' : 'zh'),
+    (spec?: string) => {
+      // spec is "lang:period", e.g. "zh:month"
+      const [lang, period] = (spec ?? 'zh').split(':');
+      return reportInstructions(lang === 'en' ? 'en' : 'zh', period === 'month' || period === 'custom' ? period : 'week');
+    },
     'XishiWeeklyReport',
   );
+
+  static TaskParseAgent = AiModelFactory.#createAgentFactory('Xishi Task Parse Agent', TASK_PARSE_INSTRUCTIONS, 'XishiTaskParse');
 
   static WritingAgent = AiModelFactory.#createAgentFactory(
     'Blinko Writing Agent',

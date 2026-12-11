@@ -14,23 +14,26 @@ import {
   buildReportInput,
   composeReportNote,
   isWeekEmpty,
+  lookaheadMs,
   reportInstructions,
   safeTz,
 } from './weeklyReport';
 
 const MAX_NOTES = 80;
 
-export async function collectWeekData(accountId: number, range: WeekRange): Promise<WeekData> {
+export async function collectWeekData(accountId: number, range: WeekRange, now = new Date()): Promise<WeekData> {
   const { from, to } = range;
-  const nextWeekEnd = new Date(to.getTime() + 7 * 24 * 3600 * 1000);
+  // a period still in progress: only what is due before now is overdue, the rest is "coming up"
+  const cutoff = now < to ? (now > from ? now : from) : to;
+  const nextWeekEnd = new Date(to.getTime() + lookaheadMs(range));
   const nb = { notebook: { select: { name: true } } } as const;
   const asTask = (t: any) => ({ title: t.title, notebook: t.notebook?.name ?? null, dueAt: t.dueAt, priority: t.priority });
 
   const [done, doing, overdue, nextWeek, createdCount, notes] = await Promise.all([
     prisma.todo.findMany({ where: { accountId, status: 'done', completedAt: { gte: from, lt: to } }, include: nb, orderBy: { completedAt: 'asc' } }),
     prisma.todo.findMany({ where: { accountId, status: 'doing' }, include: nb, orderBy: { priority: 'desc' } }),
-    prisma.todo.findMany({ where: { accountId, status: { not: 'done' }, dueAt: { lt: to } }, include: nb, orderBy: { dueAt: 'asc' } }),
-    prisma.todo.findMany({ where: { accountId, status: { not: 'done' }, dueAt: { gte: to, lt: nextWeekEnd } }, include: nb, orderBy: { dueAt: 'asc' } }),
+    prisma.todo.findMany({ where: { accountId, status: { not: 'done' }, dueAt: { lt: cutoff } }, include: nb, orderBy: { dueAt: 'asc' } }),
+    prisma.todo.findMany({ where: { accountId, status: { not: 'done' }, dueAt: { gte: cutoff, lt: nextWeekEnd } }, include: nb, orderBy: { dueAt: 'asc' } }),
     prisma.todo.count({ where: { accountId, createdAt: { gte: from, lt: to } } }),
     prisma.notes.findMany({
       where: {
@@ -75,7 +78,7 @@ export async function generateWeeklyReport(params: {
 
   // Imported lazily: the AI stack is heavy and _app imports this module's router.
   const { AiModelFactory } = await import('@server/aiServer/aiModelFactory');
-  const agent = await AiModelFactory.WeeklyReportAgent(lang);
+  const agent = await AiModelFactory.WeeklyReportAgent(`${lang}:${range.period ?? 'week'}`);
   const result = await agent.generate([{ role: 'user', content: buildReportInput(data, tz) }]);
   const body = (result.text ?? '').trim();
   if (!body) throw new Error('AI returned an empty report');

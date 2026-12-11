@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { observer } from 'mobx-react-lite';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { Button, Dropdown, DropdownItem, DropdownMenu, DropdownTrigger, Select, SelectItem, Switch } from '@heroui/react';
+import { Button, Dropdown, DropdownItem, DropdownMenu, DropdownSection, DropdownTrigger, Input, Select, SelectItem, Switch } from '@heroui/react';
+import dayjs from 'dayjs';
 import { RootStore } from '@/store';
 import { DialogStore } from '@/store/module/Dialog';
 import { ToastPlugin } from '@/store/module/Toast/Toast';
@@ -101,24 +102,71 @@ const SettingsForm = observer(() => {
   );
 });
 
+type GenerateInput = { period: 'week' | 'month' | 'custom'; weekOffset?: number; from?: string; to?: string };
+
+/** Pick any date range for a report. */
+const CustomRangeForm = ({ onGenerate }: { onGenerate: (from: string, to: string) => void }) => {
+  const { t } = useTranslation();
+  const [from, setFrom] = useState(dayjs().subtract(13, 'day').format('YYYY-MM-DD'));
+  const [to, setTo] = useState(dayjs().format('YYYY-MM-DD'));
+  const presets = [
+    { key: 'last-14', label: t('report-last-n-days', { count: 14 }), from: dayjs().subtract(13, 'day'), to: dayjs() },
+    { key: 'last-30', label: t('report-last-n-days', { count: 30 }), from: dayjs().subtract(29, 'day'), to: dayjs() },
+    { key: 'quarter', label: t('report-this-quarter'), from: dayjs().month(Math.floor(dayjs().month() / 3) * 3).startOf('month'), to: dayjs() },
+    { key: 'year', label: t('report-this-year'), from: dayjs().startOf('year'), to: dayjs() },
+  ];
+  const valid = !!from && !!to && Math.abs(dayjs(to).diff(dayjs(from), 'day')) <= 366;
+  return (
+    <div className="flex flex-col gap-3 pb-2">
+      <div className="flex flex-wrap gap-1.5">
+        {presets.map((p) => (
+          <Button key={p.key} size="sm" variant="flat" onPress={() => (setFrom(p.from.format('YYYY-MM-DD')), setTo(p.to.format('YYYY-MM-DD')))}>
+            {p.label}
+          </Button>
+        ))}
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <Input size="sm" type="date" label={t('start-date')} value={from} onValueChange={setFrom} />
+        <Input size="sm" type="date" label={t('end-date')} value={to} onValueChange={setTo} />
+      </div>
+      <div className="text-xs text-desc">{t('report-custom-desc')}</div>
+      <div className="flex justify-end gap-2">
+        <Button variant="flat" onPress={() => RootStore.Get(DialogStore).close()}>
+          {t('cancel')}
+        </Button>
+        <Button
+          color="primary"
+          isDisabled={!valid}
+          onPress={() => {
+            RootStore.Get(DialogStore).close();
+            onGenerate(from, to);
+          }}
+        >
+          {t('report-generate')}
+        </Button>
+      </div>
+    </div>
+  );
+};
+
 export const WeeklyReportButton = observer(() => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
 
-  const generate = async (weekOffset: number) => {
+  const generate = async (input: GenerateInput) => {
     setBusy(true);
     const toast = RootStore.Get(ToastPlugin);
     const id = toast.loading(t('weekly-report-generating'));
     try {
-      const res = await api.weeklyReport.generate.mutate({ weekOffset, lang: uiLang(), tz: browserTz() });
+      const res = await api.weeklyReport.generate.mutate({ ...input, lang: uiLang(), tz: browserTz() });
       if (res.empty || !res.noteId) {
         toast.error(t('weekly-report-empty', { label: res.label }));
         return;
       }
       toast.success(t('weekly-report-done', { label: res.label }));
       RootStore.Get(BlinkoStore).updateTicker++;
-      navigate(`/detail?id=${res.noteId}`);
+      navigate(`/notes?id=${res.noteId}`);
     } catch (e: any) {
       toast.error(e?.message ?? String(e));
     } finally {
@@ -136,20 +184,44 @@ export const WeeklyReportButton = observer(() => {
       </DropdownTrigger>
       <DropdownMenu
         onAction={(key) => {
-          if (key === 'this') generate(0);
-          else if (key === 'last') generate(-1);
+          if (key === 'this') generate({ period: 'week', weekOffset: 0 });
+          else if (key === 'last') generate({ period: 'week', weekOffset: -1 });
+          else if (key === 'this-month') generate({ period: 'month', weekOffset: 0 });
+          else if (key === 'last-month') generate({ period: 'month', weekOffset: -1 });
+          else if (key === 'custom')
+            RootStore.Get(DialogStore).setData({
+              isOpen: true,
+              size: 'md',
+              title: t('report-custom').replace(/…$/, ''),
+              content: <CustomRangeForm onGenerate={(from, to) => generate({ period: 'custom', from, to })} />,
+            });
           else RootStore.Get(DialogStore).setData({ isOpen: true, size: 'md', title: t('weekly-report-settings'), content: <SettingsForm /> });
         }}
       >
-        <DropdownItem key="this" startContent={<Icon icon="mingcute:sparkles-line" width={16} />}>
-          {t('weekly-report-this-week')}
-        </DropdownItem>
-        <DropdownItem key="last" startContent={<Icon icon="mingcute:history-line" width={16} />}>
-          {t('weekly-report-last-week')}
-        </DropdownItem>
-        <DropdownItem key="settings" startContent={<Icon icon="hugeicons:settings-01" width={16} />}>
-          {t('weekly-report-settings')}
-        </DropdownItem>
+        <DropdownSection showDivider>
+          <DropdownItem key="this" startContent={<Icon icon="mingcute:sparkles-line" width={16} />}>
+            {t('weekly-report-this-week')}
+          </DropdownItem>
+          <DropdownItem key="last" startContent={<Icon icon="mingcute:history-line" width={16} />}>
+            {t('weekly-report-last-week')}
+          </DropdownItem>
+        </DropdownSection>
+        <DropdownSection showDivider>
+          <DropdownItem key="this-month" startContent={<Icon icon="solar:calendar-linear" width={16} />}>
+            {t('report-this-month')}
+          </DropdownItem>
+          <DropdownItem key="last-month" startContent={<Icon icon="solar:calendar-minimalistic-linear" width={16} />}>
+            {t('report-last-month')}
+          </DropdownItem>
+          <DropdownItem key="custom" startContent={<Icon icon="solar:calendar-search-linear" width={16} />}>
+            {t('report-custom')}
+          </DropdownItem>
+        </DropdownSection>
+        <DropdownSection>
+          <DropdownItem key="settings" startContent={<Icon icon="hugeicons:settings-01" width={16} />}>
+            {t('weekly-report-settings')}
+          </DropdownItem>
+        </DropdownSection>
       </DropdownMenu>
     </Dropdown>
   );

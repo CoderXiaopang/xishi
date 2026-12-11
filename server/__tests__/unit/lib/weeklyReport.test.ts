@@ -5,6 +5,10 @@ import {
   WEEKLY_REPORT_MARKER,
   buildReportInput,
   composeReportNote,
+  customRange,
+  lookaheadMs,
+  monthRange,
+  reportInstructions,
   isReportDue,
   isWeekEmpty,
   reportWeekFor,
@@ -104,5 +108,44 @@ describe('prompt and note', () => {
     expect(md.startsWith('# 周报 · 2026-12-07 ~ 12-13\n\n## 已完成\n- A')).toBe(true);
     expect(md).toContain('#周报');
     expect(md).toContain(`<!-- ${WEEKLY_REPORT_MARKER} 2026-12-07 -->`);
+  });
+});
+
+describe('monthly and custom periods', () => {
+  const SH = 'Asia/Shanghai';
+  test('monthRange covers the calendar month in the time zone', () => {
+    const r = monthRange(new Date('2026-11-30T17:00:00Z'), SH); // 12-01 01:00 in Shanghai
+    expect(r.label).toBe('2026-12');
+    expect(r.key).toBe('M2026-12');
+    expect(r.from.toISOString()).toBe('2026-11-30T16:00:00.000Z');
+    expect(r.to.toISOString()).toBe('2026-12-31T16:00:00.000Z');
+    expect(monthRange(new Date('2026-01-15T00:00:00Z'), SH, -1).label).toBe('2025-12');
+  });
+
+  test('customRange is inclusive, ordered and bounded', () => {
+    const r = customRange('2026-12-20', '2026-12-01', SH);
+    expect(r.label).toBe('2026-12-01 ~ 12-20');
+    expect(r.from.toISOString()).toBe('2026-11-30T16:00:00.000Z');
+    expect(r.to.toISOString()).toBe('2026-12-20T16:00:00.000Z');
+    expect(customRange('2025-12-20', '2026-01-05', SH).label).toBe('2025-12-20 ~ 2026-01-05');
+    expect(() => customRange('2024-01-01', '2026-01-01', SH)).toThrow();
+  });
+
+  test('lookahead follows the range length within 7..31 days', () => {
+    const day = 86400000;
+    expect(lookaheadMs(weekRange(new Date('2026-12-11T00:00:00Z'), SH))).toBe(7 * day);
+    expect(lookaheadMs(monthRange(new Date('2026-12-11T00:00:00Z'), SH))).toBe(31 * day);
+    expect(lookaheadMs(customRange('2026-12-01', '2026-12-02', SH))).toBe(7 * day);
+  });
+
+  test('titles, tags and prompts follow the period', () => {
+    const m = monthRange(new Date('2026-12-11T00:00:00Z'), SH);
+    const md = composeReportNote('zh', m, '## 已完成\n- A');
+    expect(md.startsWith('# 月报 · 2026-12')).toBe(true);
+    expect(md).toContain('#月报');
+    expect(md).toContain('xishi:weekly-report M2026-12');
+    expect(reportInstructions('zh', 'month')).toContain('下月计划');
+    expect(reportInstructions('en', 'custom')).toContain('period report');
+    expect(reportInstructions('zh')).toContain('下周计划');
   });
 });

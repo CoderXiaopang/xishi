@@ -5,6 +5,9 @@ import { prisma } from '@server/prisma';
 import { todoSchema } from '@shared/lib/prismaZodType';
 import { NoteType } from '@shared/lib/types';
 import { collectDescendantIds } from '../lib/notebookTree';
+import { MAX_PARSE_INPUT, buildParseInput, extractJson, normalizeParsedTasks } from '../lib/taskParse';
+import { safeTz } from '../lib/weeklyReport';
+import { TRPCError } from '@trpc/server';
 import { MAX_TODO_TITLE, TODO_STATUSES, applyStatusChange, dateRangeWhere, titleFromNoteContent } from '../lib/todoRules';
 
 const statusSchema = z.enum(TODO_STATUSES);
@@ -167,6 +170,39 @@ export const todoRouter = router({
         );
       await prisma.$transaction(updates);
       return { count: updates.length };
+    }),
+
+  parse: authProcedure
+    .meta({ openapi: { method: 'POST', path: '/v1/todos/parse', summary: 'Turn a sentence into tasks with AI (does not save them)', protect: true, tags: ['Todo'] } })
+    .input(z.object({ text: z.string().trim().min(1).max(MAX_PARSE_INPUT), tz: z.string().max(64).optional() }))
+    .output(
+      z.array(
+        z.object({
+          title: z.string(),
+          startAt: z.date().nullable(),
+          dueAt: z.date().nullable(),
+          allDay: z.boolean(),
+          priority: z.number().int(),
+          notebookId: z.number().int().nullable(),
+        }),
+      ),
+    )
+    .mutation(async ({ input, ctx }) => {
+      const accountId = Number(ctx.id);
+      const tz = safeTz(input.tz);
+      const notebooks = await prisma.notebook.findMany({ where: { accountId }, select: { id: true, name: true }, orderBy: { sortOrder: 'asc' } });
+      const { AiModelFactory } = await import('@server/aiServer/aiModelFactory');
+      let reply: string;
+      try {
+        const agent = await AiModelFactory.TaskParseAgent();
+        const result = await agent.generate([{ role: 'user', content: buildParseInput(input.text, new Date(), tz, notebooks.map((n) => n.name)) }]);
+        reply = result.text ?? '';
+      } catch (e: any) {
+        throw new TRPCError({ code: 'PRECONDITION_FAILED', message: e?.message || 'AI is not configured' });
+      }
+      const tasks = normalizeParsedTasks(extractJson(reply), tz, notebooks);
+      if (!tasks.length) throw new TRPCError({ code: 'UNPROCESSABLE_CONTENT', message: 'AI found no tasks in that sentence' });
+      return tasks;
     }),
 
   importFromNotes: authProcedure

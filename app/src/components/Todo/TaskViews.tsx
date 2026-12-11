@@ -7,6 +7,7 @@ import { RootStore } from '@/store';
 import { PRIORITY_META, TODO_STATUSES, TodoItem, TodoStatus, TodoStore, groupForList } from '@/store/todoStore';
 import { Icon } from '@/components/Common/Iconify/icons';
 import { showTaskEditor } from './TaskEditor';
+import { CalendarHeader, TimeGridView } from './TimeGrid';
 
 const store = () => RootStore.Get(TodoStore);
 
@@ -183,6 +184,16 @@ export const TaskBoardView = observer(() => {
 /* ---------------- Calendar ---------------- */
 
 export const TaskCalendarView = observer(() => {
+  const mode = store().calendarMode.value ?? 'month';
+  return (
+    <>
+      <CalendarHeader />
+      {mode === 'month' ? <MonthCalendar /> : <TimeGridView />}
+    </>
+  );
+});
+
+const MonthCalendar = observer(() => {
   const { t, i18n } = useTranslation();
   const month = dayjs(store().calendarMonth);
   // weeks start on Monday
@@ -221,14 +232,6 @@ export const TaskCalendarView = observer(() => {
   return (
     <div className="flex flex-col lg:flex-row gap-3">
       <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 mb-2">
-          <span className="text-lg font-bold">{month.format('YYYY-MM')}</span>
-          <Icon icon="mingcute:left-line" width={20} className="cursor-pointer hover:text-primary" onClick={() => store().shiftMonth(-1)} />
-          <Icon icon="mingcute:right-line" width={20} className="cursor-pointer hover:text-primary" onClick={() => store().shiftMonth(1)} />
-          <span className="text-xs text-desc cursor-pointer hover:text-primary" onClick={() => store().goToday()}>
-            {t('today')}
-          </span>
-        </div>
         <div className="grid grid-cols-7 gap-px rounded-2xl overflow-hidden bg-default-200/60">
           {weekdays.map((w) => (
             <div key={w} className="bg-sencondbackground text-center text-xs text-desc py-1">
@@ -252,7 +255,9 @@ export const TaskCalendarView = observer(() => {
                 }}
               >
                 <div className="flex justify-end">
-                  <span className={`text-xs w-5 h-5 flex items-center justify-center rounded-full ${isToday ? 'bg-primary text-primary-foreground font-bold' : 'text-desc'}`}>
+                  <span
+                    onClick={() => store().openDay(day.toDate())}
+                    className={`cursor-pointer hover:ring-1 hover:ring-primary text-xs w-5 h-5 flex items-center justify-center rounded-full ${isToday ? 'bg-primary text-primary-foreground font-bold' : 'text-desc'}`}>
                     {day.date()}
                   </span>
                 </div>

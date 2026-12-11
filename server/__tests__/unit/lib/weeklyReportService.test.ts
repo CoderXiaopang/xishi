@@ -31,6 +31,18 @@ const all = [...Object.values(todo), ...Object.values(notes), ...Object.values(n
 describe('weeklyReportService', () => {
   beforeEach(() => all.forEach((m: any) => m.mockClear()));
 
+  test('a period still in progress splits open tasks at now: overdue before, coming up after', async () => {
+    const now = new Date('2026-12-10T12:00:00+08:00');
+    await collectWeekData(7, range, now);
+    const dueFilters = todo.findMany.mock.calls.map((c: any) => c[0].where.dueAt).filter(Boolean);
+    expect(dueFilters).toContainEqual({ lt: now });
+    expect(dueFilters.find((f: any) => f.gte)?.gte).toEqual(now);
+    // a finished period uses its end as the cutoff
+    todo.findMany.mockClear();
+    await collectWeekData(7, range, new Date('2027-01-01T00:00:00Z'));
+    expect(todo.findMany.mock.calls.map((c: any) => c[0].where.dueAt).filter(Boolean)).toContainEqual({ lt: range.to });
+  });
+
   test('collectWeekData scopes every query to the account and skips old reports', async () => {
     await collectWeekData(7, range);
     for (const call of todo.findMany.mock.calls) expect(call[0].where.accountId).toBe(7);
@@ -51,7 +63,7 @@ describe('weeklyReportService', () => {
     notebook.findFirst.mockImplementationOnce(() => Promise.resolve(null));
     const res = await generateWeeklyReport({ accountId: 7, range, lang: 'zh', tz: 'Asia/Shanghai', notebookId: 99 });
     expect(res.noteId).toBe(42);
-    expect(WeeklyReportAgent).toHaveBeenCalledWith('zh');
+    expect(WeeklyReportAgent).toHaveBeenCalledWith('zh:week');
     expect(generate.mock.calls[0][0][0].content).toContain('- Ship v1 [!!] {项目A}');
     expect(userCaller.mock.calls[0][0]).toMatchObject({ id: '7', name: 'qu', role: 'user' });
     const input = upsert.mock.calls[0][0];
