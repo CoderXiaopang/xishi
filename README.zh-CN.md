@@ -4,7 +4,8 @@
 
 <p align="center">自托管的 AI 笔记、知识库与待办。白天随手记，傍晚再拾起。</p>
 
-> 夕拾基于开源项目 [Blinko](https://github.com/blinko-space/blinko)（GPL-3.0）开发，并沿用 GPL-3.0 许可证。
+> 夕拾是在开源项目 [Blinko](https://github.com/blinko-space/blinko)（GPL-3.0）基础上的二次开发，独立维护，并沿用 GPL-3.0 许可证。
+> 保留了 Blinko 的完整提交历史与原作者署名，会不定期合并 Blinko 上游的更新。
 > 在 Blinko 的基础上新增：多级笔记本（支持拖拽归档）等功能，更多功能开发中。
 
 ---

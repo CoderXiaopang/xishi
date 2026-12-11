@@ -165,12 +165,12 @@ export const AboutSetting = observer(() => {
           leftContent={<>GitHub</>}
           rightContent={
             <Link
-              href="https://github.com/CoderXiaopang/blinko"
+              href="https://github.com/CoderXiaopang/xishi"
               target="_blank"
               className="text-primary flex items-center gap-1"
             >
               <Icon icon="mdi:github" width="20" />
-              CoderXiaopang/blinko
+              CoderXiaopang/xishi
             </Link>
           }
         />
