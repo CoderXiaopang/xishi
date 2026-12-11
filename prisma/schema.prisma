@@ -72,7 +72,12 @@ model config {
 model notes {
   id                Int             @id @default(autoincrement())
   type              Int             @default(0)
+  // Optional explicit title; when empty the first line of content is used.
+  title             String          @default("") @db.VarChar(500)
   content           String          @default("") @db.VarChar
+  isStarred         Boolean         @default(false)
+  // Colour label shown in the note list ('' = none)
+  color             String          @default("") @db.VarChar(32)
   isArchived        Boolean         @default(false)
   isRecycle         Boolean         @default(false)
   isShare           Boolean         @default(false)

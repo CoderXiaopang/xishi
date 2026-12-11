@@ -85,6 +85,7 @@ export const ModuleSidebar = observer(({ module }: { module: AppModule }) => {
           <>
             <div className="mt-2 flex flex-col gap-0.5">
               <NavRow icon="hugeicons:note-01" label={t('all-notes')} active={notesActive('all')} onClick={() => navigate('/notes')} />
+              <NavRow icon="mingcute:star-line" label={t('favorites')} active={notesActive('starred')} onClick={() => navigate('/notes?view=starred')} />
               <NavRow icon="hugeicons:clock-01" label={t('recent')} active={notesActive('recent')} onClick={() => navigate('/notes?view=recent')} />
               <NavRow icon="hugeicons:pin" label={t('top')} active={notesActive('pinned')} onClick={() => navigate('/notes?view=pinned')} />
               <NavRow icon="hugeicons:inbox" label={t('unfiled')} active={notesActive('unfiled')} onClick={() => navigate('/notes?view=unfiled')} />

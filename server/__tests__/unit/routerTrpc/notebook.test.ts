@@ -111,8 +111,8 @@ describe('notebook router', () => {
     const res = await call('noteList', listInput({ notebookId: 1, searchText: ' api ' }));
     const where = notes.findMany.mock.calls.at(-1)![0].where;
     expect(where).toMatchObject({ accountId: 7, isRecycle: false, isArchived: false, notebookId: { in: [1, 2] }, type: { in: [1, 0] } });
-    expect(where.content).toEqual({ contains: 'api', mode: 'insensitive' });
-    expect(res).toEqual({ total: 1, items: [expect.objectContaining({ id: 5, title: 'Plan', snippet: 'ship it', notebookName: 'B' })] });
+    expect(where.OR).toEqual([{ content: { contains: 'api', mode: 'insensitive' } }, { title: { contains: 'api', mode: 'insensitive' } }]);
+    expect(res).toEqual({ total: 1, items: [expect.objectContaining({ id: 5, title: 'Plan', snippet: 'ship it', notebookName: 'B', wordCount: 3, isStarred: false, color: '' })] });
   });
 
   test('noteList: special views and title sort', async () => {
@@ -120,11 +120,27 @@ describe('notebook router', () => {
     expect(notes.findMany.mock.calls.at(-1)![0].where).toMatchObject({ type: 1, notebookId: null });
     await call('noteList', listInput({ view: 'pinned' }));
     expect(notes.findMany.mock.calls.at(-1)![0].where.isTop).toBe(true);
+    await call('noteList', listInput({ view: 'starred' }));
+    expect(notes.findMany.mock.calls.at(-1)![0].where).toMatchObject({ isStarred: true, type: { in: [1, 0] } });
 
     notes.findMany.mockImplementationOnce(() =>
       Promise.resolve(['b', 'a', 'c'].map((t, i) => ({ id: i, content: t, type: 1, isTop: t === 'c', notebookId: null, createdAt: new Date(), updatedAt: new Date(), notebook: null }))),
     );
     const res = await call('noteList', listInput({ sort: 'title' }));
     expect(res.items.map((i: any) => i.title)).toEqual(['c', 'a', 'b']);
+  });
+
+  test('noteList: an explicit title replaces the first line', async () => {
+    notes.findMany.mockImplementationOnce(() =>
+      Promise.resolve([{ id: 9, title: '周会', content: '讨论预算', type: 1, isTop: false, isStarred: true, color: 'red', notebookId: null, createdAt: new Date(), updatedAt: new Date(), notebook: null }]),
+    );
+    const res = await call('noteList', listInput());
+    expect(res.items[0]).toMatchObject({ title: '周会', snippet: '讨论预算', isStarred: true, color: 'red', wordCount: 4 });
+  });
+
+  test('setNoteFlags: only the caller\'s notes, nothing to do without a flag', async () => {
+    expect(await call('setNoteFlags', { noteIds: [1] })).toEqual({ count: 0 });
+    await call('setNoteFlags', { noteIds: [1, 2], isStarred: true });
+    expect(lastRawValues()).toEqual([true, null, [1, 2], 7]);
   });
 });

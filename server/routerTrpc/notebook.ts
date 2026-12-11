@@ -3,7 +3,8 @@ import { z } from 'zod';
 import { prisma } from '@server/prisma';
 import { notebookSchema } from '@shared/lib/prismaZodType';
 import { validateParent, collectDescendantIds } from '../lib/notebookTree';
-import { noteOutline } from '@shared/lib/noteOutline';
+import { noteListOutline } from '@shared/lib/noteOutline';
+import { countWords } from '@shared/lib/noteStats';
 import { NoteType } from '@shared/lib/types';
 import { Prisma } from '@prisma/client';
 
@@ -13,6 +14,9 @@ const noteListItemSchema = z.object({
   snippet: z.string(),
   type: z.number().int(),
   isTop: z.boolean(),
+  isStarred: z.boolean(),
+  color: z.string(),
+  wordCount: z.number().int(),
   notebookId: z.number().int().nullable(),
   notebookName: z.string().nullable(),
   createdAt: z.date(),
@@ -124,7 +128,7 @@ export const notebookRouter = router({
       z.object({
         /** a notebook id, or one of the special views */
         notebookId: z.number().int().nullable().default(null),
-        view: z.enum(['all', 'recent', 'pinned', 'unfiled']).default('all'),
+        view: z.enum(['all', 'recent', 'pinned', 'unfiled', 'starred']).default('all'),
         includeSubNotebooks: z.boolean().default(true),
         searchText: z.string().max(200).default(''),
         sort: z.enum(['updated', 'created', 'title']).default('updated'),
@@ -145,9 +149,14 @@ export const notebookRouter = router({
         where.type = NoteType.NOTE;
         if (input.view === 'pinned') where.isTop = true;
         if (input.view === 'unfiled') where.notebookId = null;
+        if (input.view === 'starred') {
+          // starred notes and starred sparks together
+          where.type = { in: [NoteType.NOTE, NoteType.BLINKO] };
+          where.isStarred = true;
+        }
       }
       const q = input.searchText.trim();
-      if (q) where.content = { contains: q, mode: 'insensitive' };
+      if (q) where.OR = [{ content: { contains: q, mode: 'insensitive' } }, { title: { contains: q, mode: 'insensitive' } }];
 
       const recent = input.view === 'recent' && input.notebookId == null;
       const byTitle = input.sort === 'title';
@@ -163,16 +172,46 @@ export const notebookRouter = router({
           orderBy,
           skip,
           take,
-          select: { id: true, content: true, type: true, isTop: true, notebookId: true, createdAt: true, updatedAt: true, notebook: { select: { name: true } } },
+          select: { id: true, title: true, content: true, type: true, isTop: true, isStarred: true, color: true, notebookId: true, createdAt: true, updatedAt: true, notebook: { select: { name: true } } },
         }),
         recent ? Promise.resolve(0) : prisma.notes.count({ where }),
       ]);
-      let items = rows.map(({ content, notebook, ...r }) => ({ ...r, ...noteOutline(content), notebookName: notebook?.name ?? null }));
+      let items = rows.map(({ content, title, notebook, ...r }) => ({
+        ...r,
+        isStarred: r.isStarred ?? false,
+        color: r.color ?? '',
+        ...noteListOutline(title, content),
+        wordCount: countWords(content),
+        notebookName: notebook?.name ?? null,
+      }));
       if (byTitle) {
         items.sort((a, b) => Number(b.isTop) - Number(a.isTop) || a.title.localeCompare(b.title, 'zh-CN'));
         items = items.slice((input.page - 1) * input.size, input.page * input.size);
       }
       return { items, total: recent ? items.length : total };
+    }),
+
+  setNoteFlags: authProcedure
+    .use(demoAuthMiddleware)
+    .meta({ openapi: { method: 'POST', path: '/v1/notebooks/note-flags', summary: 'Star / unstar or colour-label notes', protect: true, tags: ['Notebook'] } })
+    .input(
+      z.object({
+        noteIds: z.array(z.number().int()).min(1).max(1000),
+        isStarred: z.boolean().optional(),
+        color: z.string().max(32).optional(),
+      }),
+    )
+    .output(z.object({ count: z.number().int() }))
+    .mutation(async function ({ input, ctx }) {
+      const accountId = Number(ctx.id);
+      if (input.isStarred === undefined && input.color === undefined) return { count: 0 };
+      // Raw SQL: starring or colouring a note is not an edit, so updatedAt stays.
+      const count = await prisma.$executeRaw`
+        UPDATE "notes" SET
+          "isStarred" = COALESCE(${input.isStarred ?? null}::boolean, "isStarred"),
+          "color" = COALESCE(${input.color ?? null}::varchar, "color")
+        WHERE "id" = ANY(${input.noteIds}::int[]) AND "accountId" = ${accountId}`;
+      return { count };
     }),
 
   moveNotes: authProcedure

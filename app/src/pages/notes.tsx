@@ -9,7 +9,7 @@ import { NoteView, NoteWorkspaceStore } from '@/store/noteWorkspaceStore';
 import { NoteListPane } from '@/components/Notes/NoteListPane';
 import { NotePane } from '@/components/Notes/NotePane';
 
-const VIEWS: NoteView[] = ['all', 'recent', 'pinned', 'unfiled'];
+const VIEWS: NoteView[] = ['all', 'recent', 'pinned', 'unfiled', 'starred'];
 
 /** Three-pane notes workspace: sidebar notebook tree | note list | editor. */
 const NotesPage = observer(() => {
@@ -46,6 +46,7 @@ const NotesPage = observer(() => {
   useEffect(() => {
     blinko.noteListFilterConfig.notebookId = notebookId;
     ws.setScope(notebookId, view);
+    ws.setSelecting(false);
     ws.load(true);
   }, [notebookId, view]);
 
@@ -67,7 +68,7 @@ const NotesPage = observer(() => {
           onOpenNotebook={(nb, v) => go({ notebookId: nb, view: v ?? 'all', id: null })}
         />
       )}
-      {showNote && <NotePane className="flex-1 min-w-0" noteId={selectedId} onBack={isPc ? undefined : () => go({ id: null })} />}
+      {showNote && <NotePane className="flex-1 min-w-0" noteId={selectedId} onOpenNote={(id) => go({ id })} onBack={isPc ? undefined : () => go({ id: null })} />}
     </div>
   );
 });

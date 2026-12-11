@@ -20,6 +20,8 @@ import { noteOutline } from '@shared/lib/noteOutline';
 import { appendTag, countWords, extractTags, removeTag } from '@shared/lib/noteStats';
 import { NoteAiPanel } from './NoteAiPanel';
 import { TagBar } from './TagBar';
+import { TitleInput } from './TitleInput';
+import { ColorPicker } from './NoteColor';
 
 const AUTOSAVE_MS = 1200;
 const VIEW_MODE_KEY = 'blinko-editor-view-mode';
@@ -40,14 +42,56 @@ function useWysiwygWhileMounted() {
   );
 }
 
-export const NotePane = observer(({ noteId, onBack, className }: { noteId: number | null; onBack?: () => void; className?: string }) => {
+/**
+ * Vditor draws its formatting toolbar inside the editor. Move that element into the
+ * fixed toolbar row (its listeners travel with it), and put it back on cleanup so
+ * Vditor can tear itself down normally.
+ */
+function useHoistedFormatToolbar(body: React.RefObject<HTMLDivElement>, slot: React.RefObject<HTMLDivElement>, key: string) {
+  useEffect(() => {
+    const host = body.current;
+    const target = slot.current;
+    if (!host || !target) return;
+    let moved: { el: HTMLElement; home: HTMLElement; next: Node | null } | null = null;
+    const hoist = () => {
+      const tb = host.querySelector<HTMLElement>('.vditor-toolbar');
+      if (!tb || tb === moved?.el) return;
+      restore();
+      const home = tb.parentElement as HTMLElement;
+      moved = { el: tb, home, next: tb.nextSibling };
+      // keep Vditor's theme styles, which are scoped by the editor root's classes
+      target.className = `xishi-fmt-slot flex shrink-0 items-center ${Array.from(home.classList).filter((c) => c.startsWith('vditor--') || c.startsWith('vditor-theme')).join(' ')}`;
+      target.appendChild(tb);
+    };
+    const restore = () => {
+      if (!moved) return;
+      if (moved.home.isConnected) moved.home.insertBefore(moved.el, moved.next && moved.next.parentNode === moved.home ? moved.next : moved.home.firstChild);
+      else moved.el.remove();
+      moved = null;
+    };
+    hoist();
+    const obs = new MutationObserver(hoist);
+    obs.observe(host, { childList: true, subtree: true });
+    return () => {
+      obs.disconnect();
+      restore();
+    };
+  }, [key]);
+}
+
+export const NotePane = observer(({ noteId, onBack, onOpenNote, className }: { noteId: number | null; onBack?: () => void; onOpenNote?: (id: number) => void; className?: string }) => {
   const { t } = useTranslation();
   const blinko = RootStore.Get(BlinkoStore);
   const ws = RootStore.Get(NoteWorkspaceStore);
   const notebooks = RootStore.Get(NotebookStore);
   const [loadedId, setLoadedId] = useState<number | null>(null);
+  // bumps on every (re)load so autosave starts from what was just loaded
+  const [loadSeq, setLoadSeq] = useState(0);
   const [loading, setLoading] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
+  const fmtSlot = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  useHoistedFormatToolbar(bodyRef, fmtSlot, `${loadedId}-${ws.openNoteVersion}`);
   useWysiwygWhileMounted();
 
   // load the note into the shared "currently edited" slot the editor works on
@@ -67,13 +111,14 @@ export const NotePane = observer(({ noteId, onBack, className }: { noteId: numbe
         blinko.curSelectedNote = _.cloneDeep(note);
         ws.saveState = 'idle';
         setLoadedId(noteId);
+        setLoadSeq((n) => n + 1);
       })
       .catch(() => !cancelled && setLoadedId(null))
       .finally(() => !cancelled && setLoading(false));
     return () => {
       cancelled = true;
     };
-  }, [noteId]);
+  }, [noteId, ws.openNoteVersion]);
 
   // debounced auto-save of whatever the editor writes into curSelectedNote.content
   useEffect(() => {
@@ -85,7 +130,7 @@ export const NotePane = observer(({ noteId, onBack, className }: { noteId: numbe
       const note = blinko.curSelectedNote;
       if (!note || note.id !== loadedId || note.content.trimEnd() === lastSaved.trimEnd()) return;
       const content = note.content;
-      ws.saveContent(loadedId, content).then((ok) => {
+      ws.saveContent(loadedId, content, note.title ?? '').then((ok) => {
         if (!ok) return;
         lastSaved = content;
         blinko.editContentStorage.removeByFind((d) => Number(d.id) === loadedId);
@@ -108,7 +153,7 @@ export const NotePane = observer(({ noteId, onBack, className }: { noteId: numbe
       window.removeEventListener('beforeunload', onLeave);
       flush(); // save before switching notes
     };
-  }, [loadedId]);
+  }, [loadedId, loadSeq]);
 
   if (noteId == null) {
     return (
@@ -136,7 +181,7 @@ export const NotePane = observer(({ noteId, onBack, className }: { noteId: numbe
   const nbParent = nb?.parentId != null ? notebooks.notebookList.value?.find((n) => n.id === nb.parentId) : null;
   const content = note?.content ?? '';
   const tags = extractTags(content);
-  const title = listItem?.title || noteOutline(content).title || t('untitled');
+  const title = note?.title || listItem?.title || noteOutline(content).title || t('untitled');
 
   const moveNote = () =>
     note &&
@@ -164,6 +209,19 @@ export const NotePane = observer(({ noteId, onBack, className }: { noteId: numbe
     eventBus.emit('editor:replace', next);
   };
   const addTags = (names: string[]) => setContent(names.reduce((md, n) => appendTag(md, n), content));
+
+  const isStarred = listItem?.isStarred ?? note?.isStarred ?? false;
+  const color = listItem?.color ?? note?.color ?? '';
+  const setFlags = (flags: { isStarred?: boolean; color?: string }) => {
+    if (!note) return;
+    Object.assign(blinko.curSelectedNote!, flags);
+    ws.setFlags([note.id!], flags);
+  };
+  const duplicate = async () => {
+    if (!note) return;
+    const id = await ws.duplicate(note.id!);
+    if (id) onOpenNote?.(id);
+  };
 
   const crumb = 'text-[12px] text-subtle hover:text-foreground cursor-pointer truncate max-w-[160px]';
 
@@ -202,6 +260,11 @@ export const NotePane = observer(({ noteId, onBack, className }: { noteId: numbe
             </span>
           </Tooltip>
           <div className="ml-auto flex shrink-0 items-center gap-0.5">
+            <Tooltip content={isStarred ? t('unstar') : t('star')}>
+              <Button isIconOnly size="sm" variant="light" onPress={() => setFlags({ isStarred: !isStarred })}>
+                <Icon icon={isStarred ? 'mingcute:star-fill' : 'mingcute:star-line'} width={17} className={isStarred ? 'text-gold' : 'text-muted2'} />
+              </Button>
+            </Tooltip>
             <Tooltip content={isTop ? t('cancel-top') : t('top')}>
               <Button isIconOnly size="sm" variant="light" onPress={() => note && ws.setPinned(note.id!, !isTop)}>
                 <Icon icon={isTop ? 'solar:pin-bold' : 'solar:pin-linear'} width={17} className={isTop ? 'text-gold' : 'text-muted2'} />
@@ -222,10 +285,18 @@ export const NotePane = observer(({ noteId, onBack, className }: { noteId: numbe
                 onAction={(k) => {
                   if (k === 'move') moveNote();
                   if (k === 'trash') trashNote();
+                  if (k === 'duplicate') duplicate();
                 }}
               >
+                <DropdownItem key="color" isReadOnly className="cursor-default data-[hover=true]:bg-transparent" textValue="color">
+                  <div className="text-[12px] text-subtle mb-1.5">{t('color-label')}</div>
+                  <ColorPicker value={color} onChange={(c) => setFlags({ color: c })} />
+                </DropdownItem>
                 <DropdownItem key="move" startContent={<Icon icon="mingcute:folder-line" width={16} />}>
                   {t('move-to-notebook')}
+                </DropdownItem>
+                <DropdownItem key="duplicate" startContent={<Icon icon="hugeicons:copy-01" width={16} />}>
+                  {t('duplicate-note')}
                 </DropdownItem>
                 <DropdownItem key="trash" className="text-danger" color="danger" startContent={<Icon icon="hugeicons:delete-02" width={16} />}>
                   {t('move-to-trash')}
@@ -236,8 +307,11 @@ export const NotePane = observer(({ noteId, onBack, className }: { noteId: numbe
         </div>
 
         {note && (
-          <div className="xishi-note-toolbar flex h-10 min-h-10 items-center border-b border-line px-3 overflow-x-auto hide-scrollbar">
-            <div id={`editor-top-toolbar-${note.id}`} className="flex w-full items-center" />
+          <div className="xishi-note-toolbar flex h-10 min-h-10 items-center gap-1 border-b border-line px-3 overflow-x-auto hide-scrollbar">
+            {/* the editor's formatting buttons are moved here, so there is one toolbar row */}
+            <div ref={fmtSlot} className="xishi-fmt-slot flex shrink-0 items-center" />
+            <span className="mx-1 h-4 w-px shrink-0 bg-line" />
+            <div id={`editor-top-toolbar-${note.id}`} className="flex min-w-0 flex-1 items-center" />
           </div>
         )}
         <div className="relative flex-1 min-h-0 overflow-hidden">
@@ -247,8 +321,20 @@ export const NotePane = observer(({ noteId, onBack, className }: { noteId: numbe
             </div>
           ) : note ? (
             <div className="flex h-full flex-col">
-              <div className="mx-auto w-full max-w-[860px] px-6 md:px-12 pt-5">
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-subtle">
+              <div className="mx-auto w-full max-w-[860px] px-6 md:px-12 pt-6">
+                <TitleInput
+                  key={`title-${note.id}`}
+                  initial={note.title ?? ''}
+                  placeholder={noteOutline(content).title || t('untitled')}
+                  onSave={(v) => {
+                    // may run after switching notes (unmount flush): only touch this note
+                    const id = note.id!;
+                    const cur = blinko.curSelectedNote?.id === id ? blinko.curSelectedNote : null;
+                    if (cur) cur.title = v;
+                    return ws.saveTitle(id, v, cur?.content ?? content);
+                  }}
+                />
+                <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-subtle">
                   <span>{t('words-count', { count: countWords(content) })}</span>
                   <span>·</span>
                   <span>
@@ -261,8 +347,8 @@ export const NotePane = observer(({ noteId, onBack, className }: { noteId: numbe
                 </div>
                 <TagBar tags={tags} onAdd={(n) => addTags([n])} onRemove={(n) => setContent(removeTag(content, n))} />
               </div>
-              <div className="flex-1 min-h-0 mx-auto w-full max-w-[860px] px-2 md:px-8 xishi-doc-editor">
-                <BlinkoEditor key={`ws-editor-${note.id}`} mode="edit" withoutOutline showTopToolbar autoSave onSended={() => ws.load(true)} />
+              <div ref={bodyRef} className="flex-1 min-h-0 mx-auto w-full max-w-[860px] px-2 md:px-8 xishi-doc-editor">
+                <BlinkoEditor key={`ws-editor-${note.id}-${ws.openNoteVersion}`} mode="edit" withoutOutline showTopToolbar autoSave onSended={() => ws.load(true)} />
               </div>
             </div>
           ) : null}

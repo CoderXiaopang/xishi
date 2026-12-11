@@ -66,7 +66,10 @@ export type config = z.infer<typeof configSchema>
 export const notesSchema = z.object({
   id: z.number().int(),
   type: z.number().int(),
+  title: z.string().optional(),
   content: z.string(),
+  isStarred: z.boolean().optional(),
+  color: z.string().optional(),
   isArchived: z.boolean(),
   isRecycle: z.boolean(),
   isShare: z.boolean(),

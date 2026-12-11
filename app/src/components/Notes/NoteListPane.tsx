@@ -10,6 +10,8 @@ import { NotebookStore } from '@/store/notebookStore';
 import { BaseStore } from '@/store/baseStore';
 import { Icon } from '@/components/Common/Iconify/icons';
 import { showMoveToNotebookDialog } from '@/components/Notebook/NotebookDialogs';
+import { ColorDot } from './NoteColor';
+import { BulkBar } from './BulkBar';
 
 export function formatListTime(d: Date | string) {
   const t = dayjs(d);
@@ -20,23 +22,32 @@ export function formatListTime(d: Date | string) {
 }
 const i18nYesterday = () => i18n.t('yesterday');
 
-const NoteRow = observer(({ item, selected, onOpen }: { item: NoteListItem; selected: boolean; onOpen: () => void }) => {
+const NoteRow = observer(({ item, selected, onOpen, onDuplicate }: { item: NoteListItem; selected: boolean; onOpen: () => void; onDuplicate: () => void }) => {
   const { t } = useTranslation();
   const ws = RootStore.Get(NoteWorkspaceStore);
+  const checked = ws.checked.includes(item.id);
   return (
     <div
-      onClick={onOpen}
+      onClick={() => (ws.selecting ? ws.toggleChecked(item.id) : onOpen())}
       className={`group relative min-w-0 cursor-pointer border-b border-divider2 px-4 py-3 transition-colors ${selected ? 'bg-selected' : 'hover:bg-hover2'}`}
     >
-      {selected && <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r bg-gold" />}
+      {selected && !ws.selecting && <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r bg-gold" />}
       <div className="flex items-center gap-1.5 pr-5">
+        {ws.selecting && (
+          <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${checked ? 'border-gold bg-gold text-[var(--x-rail)]' : 'border-line'}`}>
+            {checked && <Icon icon="mingcute:check-line" width={12} />}
+          </span>
+        )}
+        <ColorDot color={item.color} />
         {item.isTop && <Icon icon="solar:pin-bold" width={12} className="text-gold shrink-0" />}
         {item.type === 0 && <Icon icon="hugeicons:bulb" width={12} className="text-gold/80 shrink-0" />}
         <div className={`truncate text-[14px] font-semibold ${item.title ? '' : 'text-subtle italic font-normal'}`}>{item.title || t('untitled')}</div>
+        {item.isStarred && <Icon icon="mingcute:star-fill" width={12} className="ml-auto shrink-0 text-gold" />}
       </div>
       {item.snippet && <div className="text-[12px] leading-[18px] text-muted2 mt-1 line-clamp-2 break-all">{item.snippet}</div>}
       <div className="flex items-center gap-2 mt-1.5 text-[11px] text-subtle">
         <span>{formatListTime(ws.sort.value === 'created' ? item.createdAt : item.updatedAt)}</span>
+        {item.wordCount > 0 && <span className="ml-auto order-last">{t('words-count', { count: item.wordCount })}</span>}
         {item.notebookName && ws.notebookId == null && (
           <span className="flex items-center gap-0.5 truncate">
             <Icon icon="mingcute:folder-line" width={11} />
@@ -44,7 +55,7 @@ const NoteRow = observer(({ item, selected, onOpen }: { item: NoteListItem; sele
           </span>
         )}
       </div>
-      <div className="absolute right-2 top-2.5 opacity-0 group-hover:opacity-100 transition-opacity" onClick={(e) => e.stopPropagation()}>
+      <div className="absolute right-2 top-2.5 opacity-0 group-hover:opacity-100 transition-opacity data-[hidden=true]:hidden" data-hidden={ws.selecting} onClick={(e) => e.stopPropagation()}>
         <Dropdown>
           <DropdownTrigger>
             <Button isIconOnly size="sm" variant="light" className="min-w-6 w-6 h-6">
@@ -54,6 +65,8 @@ const NoteRow = observer(({ item, selected, onOpen }: { item: NoteListItem; sele
           <DropdownMenu
             onAction={(key) => {
               if (key === 'pin') ws.setPinned(item.id, !item.isTop);
+              if (key === 'star') ws.setFlags([item.id], { isStarred: !item.isStarred });
+              if (key === 'duplicate') onDuplicate();
               if (key === 'move') showMoveToNotebookDialog([item.id], item.notebookId, () => ws.load(true));
               if (key === 'trash') ws.trash(item.id);
             }}
@@ -61,8 +74,14 @@ const NoteRow = observer(({ item, selected, onOpen }: { item: NoteListItem; sele
             <DropdownItem key="pin" startContent={<Icon icon={item.isTop ? 'solar:pin-broken' : 'solar:pin-linear'} width={16} />}>
               {item.isTop ? t('cancel-top') : t('top')}
             </DropdownItem>
+            <DropdownItem key="star" startContent={<Icon icon={item.isStarred ? 'mingcute:star-fill' : 'mingcute:star-line'} width={16} />}>
+              {item.isStarred ? t('unstar') : t('star')}
+            </DropdownItem>
             <DropdownItem key="move" startContent={<Icon icon="mingcute:folder-line" width={16} />}>
               {t('move-to-notebook')}
+            </DropdownItem>
+            <DropdownItem key="duplicate" startContent={<Icon icon="hugeicons:copy-01" width={16} />}>
+              {t('duplicate-note')}
             </DropdownItem>
             <DropdownItem key="trash" className="text-danger" color="danger" startContent={<Icon icon="hugeicons:delete-02" width={16} />}>
               {t('move-to-trash')}
@@ -74,7 +93,7 @@ const NoteRow = observer(({ item, selected, onOpen }: { item: NoteListItem; sele
   );
 });
 
-const VIEW_TITLE: Record<string, string> = { all: 'all-notes', recent: 'recent', pinned: 'top', unfiled: 'unfiled' };
+const VIEW_TITLE: Record<string, string> = { all: 'all-notes', recent: 'recent', pinned: 'top', unfiled: 'unfiled', starred: 'favorites' };
 
 const SORT_LABEL: Record<NoteSort, string> = { updated: 'sort-by-updated', created: 'sort-by-created', title: 'sort-by-title' };
 
@@ -151,6 +170,11 @@ export const NoteListPane = observer(({ onOpen, onOpenNotebook, className }: { o
                 ))}
               </DropdownMenu>
             </Dropdown>
+            <Tooltip content={t('multi-select')}>
+              <Button isIconOnly size="sm" variant="light" onPress={() => ws.setSelecting(!ws.selecting)} aria-label={t('multi-select')}>
+                <Icon icon="mingcute:checkbox-line" width={17} className={ws.selecting ? 'text-gold' : 'text-muted2'} />
+              </Button>
+            </Tooltip>
             <Tooltip content={t('new-note')}>
               <Button isIconOnly size="sm" variant="light" onPress={create}>
                 <Icon icon="mingcute:add-line" width={18} className="text-muted2" />
@@ -179,7 +203,16 @@ export const NoteListPane = observer(({ onOpen, onOpenNotebook, className }: { o
           </div>
         ))}
         {ws.items.map((item) => (
-          <NoteRow key={item.id} item={item} selected={ws.selectedId === item.id} onOpen={() => onOpen(item.id)} />
+          <NoteRow
+            key={item.id}
+            item={item}
+            selected={ws.selectedId === item.id}
+            onOpen={() => onOpen(item.id)}
+            onDuplicate={async () => {
+              const id = await ws.duplicate(item.id);
+              if (id) onOpen(id);
+            }}
+          />
         ))}
         {ws.loading && (
           <div className="flex justify-center py-4">
@@ -203,6 +236,7 @@ export const NoteListPane = observer(({ onOpen, onOpenNotebook, className }: { o
           </Button>
         )}
       </div>
+      {ws.selecting && <BulkBar />}
     </div>
   );
 });

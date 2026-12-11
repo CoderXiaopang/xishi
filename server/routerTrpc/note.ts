@@ -875,6 +875,8 @@ export const noteRouter = router({
         updatedAt: z.date().optional(),
         metadata: z.any().optional(),
         notebookId: z.number().int().nullable().optional(),
+        /** explicit title; '' clears it (the first line of content is shown instead) */
+        title: z.string().max(500).optional(),
       }),
     )
     .output(z.any())
@@ -970,6 +972,7 @@ export const noteRouter = router({
         ...(isShare !== null && { isShare }),
         ...(isRecycle !== null && { isRecycle }),
         ...(content != null && { content }),
+        ...(input.title !== undefined && { title: input.title.trim() }),
         ...(input.createdAt && { createdAt: input.createdAt }),
         ...(input.updatedAt && { updatedAt: input.updatedAt }),
         ...(newNotebookId !== undefined && {
@@ -1151,6 +1154,7 @@ export const noteRouter = router({
                 accountId: Number(ctx.id),
                 isShare: isShare ? true : false,
                 isTop: isTop ? true : false,
+                ...(input.title !== undefined && { title: input.title.trim() }),
                 ...(input.createdAt && { createdAt: input.createdAt }),
                 ...(input.updatedAt && { updatedAt: input.updatedAt }),
                 ...(input.metadata && { metadata: input.metadata }),

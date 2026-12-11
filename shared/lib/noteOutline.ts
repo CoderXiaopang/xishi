@@ -56,3 +56,18 @@ export function noteOutline(content: string | null | undefined): { title: string
     snippet: snippet.length > MAX_SNIPPET ? snippet.slice(0, MAX_SNIPPET) + '…' : snippet,
   };
 }
+
+/**
+ * List entry for a note that may carry an explicit title. With a title, the
+ * snippet starts at the top of the body; without one, the first line is the title.
+ */
+export function noteListOutline(title: string | null | undefined, content: string | null | undefined): { title: string; snippet: string } {
+  const explicit = (title ?? '').trim();
+  const outline = noteOutline(content);
+  if (!explicit) return outline;
+  const body = [outline.title, outline.snippet.replace(/…$/, '')].filter(Boolean).join(' ');
+  return {
+    title: explicit.slice(0, MAX_TITLE),
+    snippet: body.length > MAX_SNIPPET ? body.slice(0, MAX_SNIPPET) + '…' : body,
+  };
+}

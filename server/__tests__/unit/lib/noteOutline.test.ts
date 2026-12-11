@@ -23,3 +23,14 @@ describe('noteOutline', () => {
     expect(noteOutline('t\n' + 'x '.repeat(200)).snippet.endsWith('…')).toBe(true);
   });
 });
+
+import { noteListOutline } from '../../../../shared/lib/noteOutline';
+
+describe('noteListOutline', () => {
+  test('explicit title wins and the body starts the snippet', () => {
+    expect(noteListOutline('周会纪要', '讨论了预算\n\n- 下周交方案')).toEqual({ title: '周会纪要', snippet: '讨论了预算 下周交方案' });
+  });
+  test('no title falls back to the first line', () => {
+    expect(noteListOutline('  ', '# 标题\n正文')).toEqual({ title: '标题', snippet: '正文' });
+  });
+});
