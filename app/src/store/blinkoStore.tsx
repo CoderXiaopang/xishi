@@ -112,6 +112,11 @@ export class BlinkoStore implements Store {
   noteTypeDefault: NoteType = NoteType.BLINKO
   currentCommonFilter: filterType | null = null
   updateTicker = 0
+  // spark counts per kind, for the sparks sidebar
+  sparkCounts: Record<string, number> = {}
+  setSparkCounts(c: Record<string, number>) {
+    this.sparkCounts = c ?? {}
+  }
   fullNoteList: Note[] = []
 
   // For global search

@@ -98,9 +98,9 @@ export const PerferSetting = observer(() => {
           value={blinko.config.value?.defaultHomePage}
           placeholder={t('select-default-home-page')}
           options={base.routerList
-            .filter(route => route.href === '/' || route.href.startsWith('/?path='))
+            .filter(route => route.href === '/' || route.href === '/sparks' || route.href.startsWith('/?path='))
             .map(route => ({
-              key: route.href === '/' ? 'blinko' : route.href.split('=')[1],
+              key: route.href === '/' || route.href === '/sparks' ? 'blinko' : route.href.split('=')[1],
               label: t(route.title)
             }))}
           onChange={async (value) => {

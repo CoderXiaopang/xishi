@@ -1,6 +1,7 @@
 import { LLMProvider, EmbeddingProvider, AudioProvider, AiUtilities } from './providers';
 import { reportInstructions } from '@server/lib/weeklyReport';
 import { TASK_PARSE_INSTRUCTIONS } from '@server/lib/taskParse';
+import { SPARK_CLASSIFY_INSTRUCTIONS } from '@shared/lib/sparks';
 import { upsertBlinkoTool } from './tools/createBlinko';
 import { createCommentTool } from './tools/createComment';
 import { LibSQLVector } from "@mastra/libsql";
@@ -520,6 +521,8 @@ export class AiModelFactory {
   );
 
   static TaskParseAgent = AiModelFactory.#createAgentFactory('Xishi Task Parse Agent', TASK_PARSE_INSTRUCTIONS, 'XishiTaskParse');
+
+  static SparkClassifyAgent = AiModelFactory.#createAgentFactory('Xishi Spark Classify Agent', SPARK_CLASSIFY_INSTRUCTIONS, 'XishiSparkClassify');
 
   static WritingAgent = AiModelFactory.#createAgentFactory(
     'Blinko Writing Agent',

@@ -10,6 +10,7 @@ import { eventBus } from '@/lib/event';
 import { NotebookPanel } from '../Notebook/NotebookPanel';
 import { TagListPanel } from '../Common/TagListPanel';
 import { AppModule } from './AppRail';
+import { KIND_META, SPARK_KINDS } from '../Sparks/kinds';
 
 const isMac = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform);
 
@@ -48,6 +49,9 @@ export const ModuleSidebar = observer(({ module }: { module: AppModule }) => {
   const nb = params.get('notebookId');
   const path = params.get('path');
   const notesActive = (v: string) => onNotes && !nb && view === v;
+  const onSparks = location.pathname === '/sparks';
+  const sparkKind = params.get('kind') ?? 'all';
+  const sc = blinko.sparkCounts ?? {};
 
   return (
     <aside className="flex h-full w-[240px] shrink-0 flex-col bg-nav border-r border-line/60">
@@ -106,15 +110,22 @@ export const ModuleSidebar = observer(({ module }: { module: AppModule }) => {
         {module === 'sparks' && (
           <>
             <div className="mt-2 flex flex-col gap-0.5">
-              <NavRow icon="hugeicons:inbox" label={t('inbox')} active={location.pathname === '/' && !path} onClick={() => navigate('/')} />
+              <NavRow icon="hugeicons:inbox" label={t('spark-inbox')} count={sc.all} active={onSparks && sparkKind === 'all'} onClick={() => navigate('/sparks')} />
+              <NavRow icon="mingcute:time-line" label={t('spark-kind-pending')} count={sc.pending || undefined} active={onSparks && sparkKind === 'pending'} onClick={() => navigate('/sparks?kind=pending')} />
+            </div>
+            <SectionTitle>{t('spark-kinds')}</SectionTitle>
+            <div className="flex flex-col gap-0.5">
+              {SPARK_KINDS.map((k) => (
+                <NavRow key={k} icon={KIND_META[k].icon} label={t(`spark-kind-${k}`)} count={sc[k] || undefined} active={onSparks && sparkKind === k} onClick={() => navigate(`/sparks?kind=${k}`)} />
+              ))}
+            </div>
+            <SectionTitle>{t('more')}</SectionTitle>
+            <div className="flex flex-col gap-0.5">
+              <NavRow icon="mingcute:check-circle-line" label={t('spark-settled')} count={sc.settled || undefined} active={onSparks && sparkKind === 'settled'} onClick={() => navigate('/sparks?kind=settled')} />
+              <NavRow icon="mingcute:layout-grid-line" label={t('spark-timeline')} active={location.pathname === '/' && !path} onClick={() => navigate('/')} />
               <NavRow icon="tabler:bulb" label={t('daily-review')} active={location.pathname === '/review'} onClick={() => navigate('/review')} />
               <NavRow icon="solar:box-broken" label={t('archived')} active={path === 'archived'} onClick={() => navigate('/?path=archived')} />
             </div>
-            {!!blinko.tagList.value?.listTags?.length && (
-              <div className="xishi-tree">
-                <TagListPanel />
-              </div>
-            )}
           </>
         )}
       </div>

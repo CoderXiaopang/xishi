@@ -78,6 +78,10 @@ model notes {
   isStarred         Boolean         @default(false)
   // Colour label shown in the note list ('' = none)
   color             String          @default("") @db.VarChar(32)
+  // Spark kind: idea|question|fact|action|quote|feeling ('' = not sorted yet)
+  sparkKind         String          @default("") @db.VarChar(16)
+  // A spark that was turned into a note points at that note
+  settledNoteId     Int?
   isArchived        Boolean         @default(false)
   isRecycle         Boolean         @default(false)
   isShare           Boolean         @default(false)
@@ -104,8 +108,30 @@ model notes {
   notebookId        Int?
   notebook          notebook?       @relation(fields: [notebookId], references: [id], onDelete: SetNull)
   todos             todo[]
+  sparkLinksOut     sparkLink[]     @relation("SparkLinkSource")
+  sparkLinksIn      sparkLink[]     @relation("SparkLinkTarget")
 
   @@index([notebookId])
+}
+
+// A link between a spark and another spark or note: suggested by similarity, then confirmed or dismissed.
+model sparkLink {
+  id        Int      @id @default(autoincrement())
+  accountId Int
+  sourceId  Int
+  targetId  Int
+  status    String   @default("suggested") @db.VarChar(16) // suggested|confirmed|dismissed
+  score     Float?
+  origin    String   @default("auto") @db.VarChar(16) // auto|ai|manual
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  source notes @relation("SparkLinkSource", fields: [sourceId], references: [id], onDelete: Cascade)
+  target notes @relation("SparkLinkTarget", fields: [targetId], references: [id], onDelete: Cascade)
+
+  @@unique([sourceId, targetId])
+  @@index([accountId])
+  @@index([targetId])
 }
 
 // Hierarchical folders for notes (drawer -> notebook -> sub notebook).

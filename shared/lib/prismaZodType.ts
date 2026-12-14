@@ -70,6 +70,8 @@ export const notesSchema = z.object({
   content: z.string(),
   isStarred: z.boolean().optional(),
   color: z.string().optional(),
+  sparkKind: z.string().optional(),
+  settledNoteId: z.number().int().nullable().optional(),
   isArchived: z.boolean(),
   isRecycle: z.boolean(),
   isShare: z.boolean(),

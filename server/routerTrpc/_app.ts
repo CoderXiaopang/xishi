@@ -26,6 +26,7 @@ import { fontRouter } from './font';
 import { notebookRouter } from './notebook';
 import { todoRouter } from './todo';
 import { weeklyReportRouter } from './weeklyReport';
+import { sparkRouter } from './spark';
 export const appRouter = router({
   ai: aiRouter,
   notes: noteRouter,
@@ -48,6 +49,7 @@ export const appRouter = router({
   notebooks: notebookRouter,
   todos: todoRouter,
   weeklyReport: weeklyReportRouter,
+  sparks: sparkRouter,
 });
 
 export const createCaller = t.createCallerFactory(appRouter);

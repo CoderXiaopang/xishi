@@ -15,8 +15,7 @@ export class BaseStore implements Store {
   routerList = [
     {
       title: 'blinko',
-      href: '/',
-      shallow: true,
+      href: '/sparks',
       icon: 'basil:lightning-outline',
     },
     {
@@ -156,6 +155,8 @@ export class BaseStore implements Store {
         this.currentTitle = 'notes';
       } else if (location.pathname == '/tasks') {
         this.currentTitle = 'todo';
+      } else if (location.pathname == '/sparks') {
+        this.currentTitle = 'blinko';
       } else if (location.pathname == '/reports') {
         this.currentTitle = 'report-library';
       } else if (location.pathname == '/resources') {

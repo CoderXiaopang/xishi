@@ -17,6 +17,7 @@ export function moduleOf(pathname: string, path: string | null): AppModule {
   if (pathname === '/' || pathname === '/review') return path === 'archived' || path === 'trash' || path === 'all' ? 'notes' : 'sparks';
   if (pathname.startsWith('/tasks')) return 'tasks';
   if (pathname.startsWith('/reports')) return 'reports';
+  if (pathname.startsWith('/sparks')) return 'sparks';
   if (pathname.startsWith('/resources')) return 'resources';
   if (pathname.startsWith('/analytics')) return 'analytics';
   if (pathname.startsWith('/ai')) return 'ai';
@@ -31,7 +32,7 @@ export const RAIL_MODULES: { key: AppModule; href: string; icon: string; title: 
   { key: 'tasks', href: '/tasks', icon: 'hugeicons:task-done-02', title: 'todo' },
   { key: 'reports', href: '/reports', icon: 'hugeicons:file-02', title: 'report-library' },
   { key: 'resources', href: '/resources', icon: 'hugeicons:attachment-01', title: 'attachment-center' },
-  { key: 'sparks', href: '/', icon: 'hugeicons:bulb', title: 'blinko' },
+  { key: 'sparks', href: '/sparks', icon: 'hugeicons:bulb', title: 'blinko' },
   { key: 'ai', href: '/ai', icon: 'hugeicons:ai-magic', title: 'AI' },
   { key: 'analytics', href: '/analytics', icon: 'hugeicons:analytics-01', title: 'analytics' },
 ];
