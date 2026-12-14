@@ -149,7 +149,8 @@ const CustomRangeForm = ({ onGenerate }: { onGenerate: (from: string, to: string
   );
 };
 
-export const WeeklyReportButton = observer(() => {
+/** `onDone` replaces the default "open the new note" behaviour (the report library selects it instead). */
+export const WeeklyReportButton = observer(({ onDone, label }: { onDone?: (noteId: number) => void; label?: string } = {}) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
@@ -166,7 +167,8 @@ export const WeeklyReportButton = observer(() => {
       }
       toast.success(t('weekly-report-done', { label: res.label }));
       RootStore.Get(BlinkoStore).updateTicker++;
-      navigate(`/notes?id=${res.noteId}`);
+      if (onDone) onDone(res.noteId);
+      else navigate(`/notes?id=${res.noteId}`);
     } catch (e: any) {
       toast.error(e?.message ?? String(e));
     } finally {
@@ -179,7 +181,7 @@ export const WeeklyReportButton = observer(() => {
     <Dropdown>
       <DropdownTrigger>
         <Button size="sm" variant="flat" isLoading={busy} startContent={!busy && <Icon icon="mingcute:sparkles-line" width={16} />}>
-          {t('weekly-report')}
+          {label ?? t('weekly-report')}
         </Button>
       </DropdownTrigger>
       <DropdownMenu

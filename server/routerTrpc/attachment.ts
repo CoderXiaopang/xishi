@@ -4,6 +4,8 @@ import { prisma } from '../prisma';
 import { Prisma } from '@prisma/client';
 import path from 'path';
 import { FileService } from '../lib/files';
+import { fileKind, fileExt, FILE_KINDS } from '@shared/lib/fileKind';
+import { noteListOutline } from '@shared/lib/noteOutline';
 
 export interface AttachmentResult {
   id: number | null;
@@ -396,6 +398,56 @@ export const attachmentsRouter = router({
           throw new Error(`Failed to move files: ${error.message}`);
         }
       });
+    }),
+
+  /** Attachment center: every file of the user, by kind, with the note it belongs to. */
+  center: authProcedure
+    .input(z.object({
+      kind: z.enum(['all', 'image', 'doc', 'media', 'other']).default('all'),
+      search: z.string().max(200).default(''),
+      page: z.number().int().min(1).default(1),
+      size: z.number().int().min(1).max(200).default(60),
+    }))
+    .query(async ({ input, ctx }) => {
+      const accountId = Number(ctx.id);
+      const q = input.search.trim();
+      const rows = await prisma.attachments.findMany({
+        where: {
+          OR: [{ note: { accountId } }, { accountId }],
+          name: { not: '.folder' },
+          NOT: { type: 'folder' },
+          ...(q && { name: { contains: q, mode: 'insensitive' as const, not: '.folder' } }),
+        },
+        select: {
+          id: true, name: true, path: true, size: true, type: true, noteId: true, createdAt: true,
+          note: { select: { id: true, title: true, content: true, isRecycle: true, notebook: { select: { name: true } } } },
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 5000,
+      });
+      const all = rows.map((r) => {
+        const o = r.note ? noteListOutline(r.note.title ?? '', r.note.content ?? '') : { title: '', snippet: '' };
+        const title = o.title || o.snippet.slice(0, 40);
+        return {
+          id: r.id,
+          name: r.name,
+          path: r.path,
+          size: Number(r.size ?? 0),
+          ext: fileExt(r.name || r.path),
+          kind: fileKind(r.name || r.path, r.type),
+          noteId: r.note && !r.note.isRecycle ? r.noteId : null,
+          noteTitle: r.note && !r.note.isRecycle ? title : '',
+          notebook: r.note?.notebook?.name ?? null,
+          createdAt: r.createdAt,
+        };
+      });
+      const counts: Record<string, number> = { all: all.length };
+      for (const k of FILE_KINDS) counts[k] = 0;
+      let totalSize = 0;
+      for (const a of all) (counts[a.kind] = (counts[a.kind] ?? 0) + 1), (totalSize += a.size);
+      const filtered = input.kind === 'all' ? all : all.filter((a) => a.kind === input.kind);
+      const start = (input.page - 1) * input.size;
+      return { items: filtered.slice(start, start + input.size), total: filtered.length, counts, totalSize };
     }),
 
   delete: authProcedure

@@ -225,3 +225,44 @@ export function composeReportNote(lang: ReportLang, range: WeekRange, body: stri
   const cleaned = body.trim().replace(/^#\s+.*\n+/, '');
   return `# ${reportTitle(lang, range)}\n\n${cleaned}\n\n${reportTag(lang, range.period ?? 'week')}\n\n<!-- ${WEEKLY_REPORT_MARKER} ${range.key} -->\n`;
 }
+
+/* ---------------- report library ---------------- */
+
+const MARKER_RE = new RegExp(`<!--\\s*${WEEKLY_REPORT_MARKER}\\s+(\\S+)\\s*-->`);
+
+export function periodOfKey(key: string): ReportPeriod {
+  if (key.startsWith('M')) return 'month';
+  if (key.startsWith('C')) return 'custom';
+  return 'week';
+}
+
+/** The period key a report note was generated for, or null when the note is not a report. */
+export function parseReportKey(content: string): { key: string; period: ReportPeriod } | null {
+  const m = MARKER_RE.exec(content ?? '');
+  if (!m) return null;
+  return { key: m[1]!, period: periodOfKey(m[1]!) };
+}
+
+/** Rebuild the range a key stands for (week: Monday date, M: month, C: from_to). Throws on a bad key. */
+export function rangeFromKey(key: string, tz: string): ReportRange {
+  const z = safeTz(tz);
+  if (key.startsWith('M')) {
+    const d = dayjs.tz(`${key.slice(1)}-01`, 'YYYY-MM-DD', z);
+    if (!/^M\d{4}-\d{2}$/.test(key) || !d.isValid()) throw new Error('Invalid report key');
+    return monthRange(d.add(12, 'hour').toDate(), z, 0);
+  }
+  if (key.startsWith('C')) {
+    const m = /^C(\d{4}-\d{2}-\d{2})_(\d{4}-\d{2}-\d{2})$/.exec(key);
+    if (!m) throw new Error('Invalid report key');
+    return customRange(m[1]!, m[2]!, z);
+  }
+  const d = dayjs.tz(key, 'YYYY-MM-DD', z);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(key) || !d.isValid()) throw new Error('Invalid report key');
+  return { ...weekRange(d.add(12, 'hour').toDate(), z, 0), period: 'week' };
+}
+
+/** Title shown in the library: the note's own # heading, without the marker noise. */
+export function reportHeading(content: string): string {
+  const m = /^#\s+(.+)$/m.exec(content ?? '');
+  return m ? m[1]!.trim() : '';
+}

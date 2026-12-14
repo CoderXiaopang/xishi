@@ -1,7 +1,9 @@
 import { router, authProcedure, demoAuthMiddleware } from '@server/middleware';
 import { z } from 'zod';
 import { TRPCError } from '@trpc/server';
-import { customRange, monthRange, weekRange, safeTz } from '../lib/weeklyReport';
+import { customRange, monthRange, weekRange, safeTz, parseReportKey, rangeFromKey, reportHeading, WEEKLY_REPORT_MARKER } from '../lib/weeklyReport';
+import { prisma } from '../prisma';
+import { countWords } from '@shared/lib/noteStats';
 import { generateWeeklyReport, getSettings, saveSettings } from '../lib/weeklyReportService';
 
 const langSchema = z.enum(['zh', 'en']);
@@ -42,6 +44,8 @@ export const weeklyReportRouter = router({
         /** custom period: inclusive dates YYYY-MM-DD */
         from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
         to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+        /** regenerate exactly this period (a key from `list`); wins over period/offset/from/to */
+        key: z.string().max(40).optional(),
         lang: langSchema.optional(),
         tz: z.string().max(64).optional(),
       }),
@@ -52,7 +56,13 @@ export const weeklyReportRouter = router({
       const settings = await getSettings(accountId);
       const tz = safeTz(input.tz ?? settings.tz);
       let range;
-      if (input.period === 'custom') {
+      if (input.key) {
+        try {
+          range = rangeFromKey(input.key, tz);
+        } catch (e: any) {
+          throw new TRPCError({ code: 'BAD_REQUEST', message: e.message });
+        }
+      } else if (input.period === 'custom') {
         if (!input.from || !input.to) throw new TRPCError({ code: 'BAD_REQUEST', message: 'from and to are required for a custom period' });
         try {
           range = customRange(input.from, input.to, tz);
@@ -67,5 +77,60 @@ export const weeklyReportRouter = router({
         tz,
         notebookId: settings.notebookId,
       });
+    }),
+
+  list: authProcedure
+    .meta({ openapi: { method: 'GET', path: '/v1/weekly-report/list', summary: 'All generated reports (the report library)', protect: true, tags: ['WeeklyReport'] } })
+    .input(z.void())
+    .output(
+      z.array(
+        z.object({
+          id: z.number().int(),
+          key: z.string(),
+          period: z.enum(['week', 'month', 'custom']),
+          label: z.string(),
+          title: z.string(),
+          from: z.date(),
+          wordCount: z.number().int(),
+          isStarred: z.boolean(),
+          createdAt: z.date(),
+          updatedAt: z.date(),
+        }),
+      ),
+    )
+    .query(async ({ ctx }) => {
+      const accountId = Number(ctx.id);
+      const { tz } = await getSettings(accountId);
+      const notes = await prisma.notes.findMany({
+        where: { accountId, isRecycle: false, content: { contains: WEEKLY_REPORT_MARKER } },
+        select: { id: true, title: true, content: true, isStarred: true, createdAt: true, updatedAt: true },
+        orderBy: { createdAt: 'desc' },
+        take: 1000,
+      });
+      const out = [];
+      for (const n of notes) {
+        const parsed = parseReportKey(n.content);
+        if (!parsed) continue;
+        let range;
+        try {
+          range = rangeFromKey(parsed.key, tz);
+        } catch {
+          continue;
+        }
+        out.push({
+          id: n.id,
+          key: parsed.key,
+          period: parsed.period,
+          label: range.label,
+          title: n.title?.trim() || reportHeading(n.content) || range.label,
+          from: range.from,
+          wordCount: countWords(n.content),
+          isStarred: n.isStarred ?? false,
+          createdAt: n.createdAt,
+          updatedAt: n.updatedAt,
+        });
+      }
+      // newest period first, newest version first within a period
+      return out.sort((a, b) => b.from.getTime() - a.from.getTime() || b.createdAt.getTime() - a.createdAt.getTime());
     }),
 });

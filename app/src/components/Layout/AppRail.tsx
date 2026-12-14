@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { observer } from 'mobx-react-lite';
 import { Tooltip } from '@heroui/react';
 import { useTranslation } from 'react-i18next';
@@ -8,13 +9,14 @@ import { QuickCaptureStore } from '@/components/QuickCapture';
 import { BlinkoNotification } from '@/components/BlinkoNotification';
 import { UserAvatarDropdown } from '@/components/Common/UserAvatarDropdown';
 
-export type AppModule = 'notes' | 'sparks' | 'tasks' | 'resources' | 'analytics' | 'ai' | 'other';
+export type AppModule = 'notes' | 'sparks' | 'tasks' | 'reports' | 'resources' | 'analytics' | 'ai' | 'other';
 
 /** Which top-level module a location belongs to. Drives the rail highlight and the module sidebar. */
 export function moduleOf(pathname: string, path: string | null): AppModule {
   if (pathname.startsWith('/notes') || pathname.startsWith('/detail')) return 'notes';
   if (pathname === '/' || pathname === '/review') return path === 'archived' || path === 'trash' || path === 'all' ? 'notes' : 'sparks';
   if (pathname.startsWith('/tasks')) return 'tasks';
+  if (pathname.startsWith('/reports')) return 'reports';
   if (pathname.startsWith('/resources')) return 'resources';
   if (pathname.startsWith('/analytics')) return 'analytics';
   if (pathname.startsWith('/ai')) return 'ai';
@@ -27,7 +29,8 @@ const mod = isMac ? '⌘⇧' : 'Ctrl+Shift+';
 export const RAIL_MODULES: { key: AppModule; href: string; icon: string; title: string }[] = [
   { key: 'notes', href: '/notes', icon: 'hugeicons:note-edit', title: 'notes' },
   { key: 'tasks', href: '/tasks', icon: 'hugeicons:task-done-02', title: 'todo' },
-  { key: 'resources', href: '/resources', icon: 'hugeicons:attachment-01', title: 'resources' },
+  { key: 'reports', href: '/reports', icon: 'hugeicons:file-02', title: 'report-library' },
+  { key: 'resources', href: '/resources', icon: 'hugeicons:attachment-01', title: 'attachment-center' },
   { key: 'sparks', href: '/', icon: 'hugeicons:bulb', title: 'blinko' },
   { key: 'ai', href: '/ai', icon: 'hugeicons:ai-magic', title: 'AI' },
   { key: 'analytics', href: '/analytics', icon: 'hugeicons:analytics-01', title: 'analytics' },
@@ -56,6 +59,20 @@ export const AppRail = observer(() => {
   const navigate = useNavigate();
   const current = moduleOf(location.pathname, params.get('path'));
 
+  // ⌘⇧1… / Ctrl+Shift+1… jump between modules (the tooltips advertise these)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(isMac ? e.metaKey : e.ctrlKey) || !e.shiftKey || e.altKey) return;
+      const m = /^Digit([1-9])$/.exec(e.code);
+      const target = m && RAIL_MODULES[Number(m[1]) - 1];
+      if (!target) return;
+      e.preventDefault();
+      navigate(target.href);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [navigate]);
+
   return (
     <nav className="flex h-full w-[52px] shrink-0 flex-col items-center gap-1.5 bg-rail py-3 border-r border-line/60">
       <Link to="/notes" className="mb-2 flex h-8 w-8 items-center justify-center rounded-lg" title="Xishi">
@@ -63,7 +80,7 @@ export const AppRail = observer(() => {
       </Link>
       {RAIL_MODULES.map((m, i) => (
         <Link key={m.key} to={m.href}>
-          <RailButton active={current === m.key} label={`${t(m.title)}${i < 5 ? `  ${mod}${i + 1}` : ''}`}>
+          <RailButton active={current === m.key} label={`${t(m.title)}  ${mod}${i + 1}`}>
             <Icon icon={m.icon} width={20} height={20} />
           </RailButton>
         </Link>
