@@ -10,6 +10,8 @@
 
 Xishi is a notes app you host yourself. Notes, quick thoughts, to-dos, reports and attachments live in one place, and all your data stays on your own server. The layout follows a desktop notes app: a module rail on the left, then a sidebar, a list and the editor.
 
+**How is it different from Blinko?** Xishi turns Blinko into a full desktop notes workspace: nested and smart notebooks, to-dos with week and day calendars, AI weekly and monthly reports with a report library, a sparks inbox that sorts itself, and an attachment centre, with Chinese as the first language. Blinko's sync, AI Q&A and multi-platform support are all kept.
+
 > Screenshots show the Chinese interface; switch to English in Settings.
 
 ![Notes workspace with drawers, smart notebooks and the three-pane editor](docs/screenshots/notes.jpg)
