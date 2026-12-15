@@ -10,6 +10,10 @@
 
 Xishi is a notes app you host yourself. Notes, quick thoughts, to-dos, reports and attachments live in one place, and all your data stays on your own server. The layout follows a desktop notes app: a module rail on the left, then a sidebar, a list and the editor.
 
+> Screenshots show the Chinese interface; switch to English in Settings.
+
+![Notes workspace with drawers, smart notebooks and the three-pane editor](docs/screenshots/notes.jpg)
+
 ## Features
 
 **Notes**
@@ -20,18 +24,26 @@ Xishi is a notes app you host yourself. Notes, quick thoughts, to-dos, reports a
 - Titles, stars, pins, colour labels, duplicate, and bulk actions (move, tag, delete…)
 - Markdown editing, with `#tags` written inline
 
+![The Reminders view in the light theme](docs/screenshots/notes-light.jpg)
+
 **Sparks**
 - An inbox for quick thoughts, sorted into idea, question, fact, action, quote and feeling (or sorted by AI if you have a model configured)
 - Suggests related sparks and links them both ways
 - Merge several sparks into one note, or turn one into a to-do
 
+![Sparks inbox](docs/screenshots/sparks.jpg)
+
 **To-dos and calendar**
 - To-do list with week and day calendar views
 - AI can split a big task into steps
 
+![To-do list](docs/screenshots/tasks.jpg)
+
 **Reports**
 - AI weekly, monthly and custom-range reports
 - Report library: filed by period, with past versions you can compare side by side
+
+![Report library](docs/screenshots/reports.jpg)
 
 **Attachments**
 - Every attachment in one place, filtered by images, documents, media or other files, with previews and a link back to its note
