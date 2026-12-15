@@ -8,6 +8,8 @@
 
 ---
 
+<p align="center"><a href="https://github.com/CoderXiaopang/xishi/releases/download/xishi-v0.1.0/xishi-intro.mp4"><img src="docs/screenshots/intro.gif" width="720" alt="夕拾 30 秒介绍" /></a><br/><sub>30 秒介绍视频（带声音）</sub></p>
+
 夕拾是一个可以自己部署的笔记应用：笔记、闪念、待办、周报和附件都放在一处，数据全在你自己的服务器上。界面按桌面笔记软件来设计，左边是模块栏，往右依次是侧栏、列表和编辑区。
 
 **和 Blinko 有什么不同？** 夕拾在 Blinko 的基础上做成了一个完整的桌面笔记工作台：多级笔记本和智能笔记本、带周视图和日视图的待办、AI 周报月报和报告库、会自动分类的闪念收集箱、附件中心，界面和文档都以中文为先。Blinko 的同步、AI 问答和多端支持都保留了下来。
