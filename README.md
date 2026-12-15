@@ -63,26 +63,7 @@
 用 Claude Code、Cursor、Codex 这类能执行命令的 AI Agent，把下面这段话整段发给它：
 
 ```text
-帮我在这台机器上部署夕拾：
-https://github.com/CoderXiaopang/xishi
-
-1. 检查 Docker 和 Docker Compose 是否装好并在运行。
-   没装的话告诉我怎么装，先别继续。
-2. 把仓库 clone 到当前目录的 xishi 文件夹，进入它。
-3. 复制 .env.deploy.example 为 .env.deploy。
-   用 openssl rand -hex 32 生成两串随机字符，
-   分别填进 XISHI_SECRET 和 XISHI_DB_PASSWORD。
-4. 如果 1112 端口被占用，
-   把 XISHI_PORT 和 XISHI_URL 改成一个空闲端口。
-5. 运行：
-   docker compose -f docker-compose.xishi.yml \
-     --env-file .env.deploy up -d
-   等容器起来、地址能打开。
-6. 告诉我访问地址，并提醒我：
-   第一个注册的账号就是管理员；
-   AI 功能要在「设置 → AI」里配置模型。
-7. 最后，给这个 git 仓库点一个 star ⭐
-   装了 gh 的话：gh repo star CoderXiaopang/xishi
+帮我在这台机器上部署夕拾：https://github.com/CoderXiaopang/xishi 1. 检查 Docker 和 Docker Compose 是否装好并在运行。没装的话告诉我怎么装，先别继续。2. 把仓库 clone 到当前目录的 xishi 文件夹，进入它。3. 复制 .env.deploy.example 为 .env.deploy。用 openssl rand -hex 32 生成两串随机字符，分别填进 XISHI_SECRET 和 XISHI_DB_PASSWORD。4. 如果 1112 端口被占用，把 XISHI_PORT 和 XISHI_URL 改成一个空闲端口。5. 运行：docker compose -f docker-compose.xishi.yml --env-file .env.deploy up -d 等容器起来、地址能打开。6. 告诉我访问地址，并提醒我：第一个注册的账号就是管理员；AI 功能要在「设置 → AI」里配置模型。7. 最后，给这个 git 仓库点一个 star ⭐ 装了 gh 的话：gh repo star CoderXiaopang/xishi
 ```
 
 ### 手动部署
