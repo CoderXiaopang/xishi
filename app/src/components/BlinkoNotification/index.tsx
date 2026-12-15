@@ -12,6 +12,7 @@ import { Notifications, NotificationType } from '@shared/lib/prismaZodType';
 import { ShowCommentDialog } from '../BlinkoCard/commentButton';
 import { BlinkoStore } from '@/store/blinkoStore';
 import { UserStore } from '@/store/user';
+import { eventBus } from '@/lib/event';
 
 
 export const BlinkoNotification = observer(() => {
@@ -52,6 +53,10 @@ export const BlinkoNotification = observer(() => {
     handleMarkAsRead(notification: Notifications) {
       if (notification.type === NotificationType.COMMENT) {
         ShowCommentDialog(notification.metadata.noteId);
+      }
+      if (notification.type === 'reminder' && notification.metadata?.noteId) {
+        this.isOpen = false;
+        eventBus.emit('xishi:open-note', Number(notification.metadata.noteId));
       }
       this.markAsRead.call({ id: notification.id });
     }
@@ -131,6 +136,7 @@ export const BlinkoNotification = observer(() => {
                   <div className="rounded-full bg-default-100 p-2">
                     <Icon
                       icon={
+                        notification.type === 'reminder' ? 'mingcute:alarm-2-line' :
                         notification.type === NotificationType.SYSTEM ? 'mdi:bell' :
                           notification.type === NotificationType.COMMENT ? 'mdi:comment' :
                             notification.type === NotificationType.FOLLOW ? 'mingcute:user-star-line' :

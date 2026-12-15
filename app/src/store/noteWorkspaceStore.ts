@@ -11,7 +11,7 @@ import { appendTag, countWords } from '@shared/lib/noteStats';
 import i18n from '@/lib/i18n';
 
 export type NoteListItem = Awaited<ReturnType<typeof api.notebooks.noteList.mutate>>['items'][number];
-export type NoteView = 'all' | 'recent' | 'pinned' | 'unfiled' | 'starred';
+export type NoteView = 'all' | 'recent' | 'pinned' | 'unfiled' | 'starred' | 'reminders';
 export type NoteSort = 'updated' | 'created' | 'title';
 export type SaveState = 'idle' | 'dirty' | 'saving' | 'saved' | 'error';
 
@@ -22,6 +22,10 @@ export class NoteWorkspaceStore implements Store {
   sid = 'NoteWorkspaceStore';
 
   notebookId: number | null = null;
+  /** a drawer: all its notebooks */
+  shelfId: number | null = null;
+  /** a smart notebook */
+  smartId: number | null = null;
   view: NoteView = 'all';
   searchText = '';
   sort = new StorageState<NoteSort>({ key: 'xishi-note-sort', default: 'updated' });
@@ -50,10 +54,12 @@ export class NoteWorkspaceStore implements Store {
     return this.view !== 'recent' && this.items.length < this.total;
   }
 
-  setScope(notebookId: number | null, view: NoteView) {
-    if (this.notebookId === notebookId && this.view === view) return false;
+  setScope(notebookId: number | null, view: NoteView, shelfId: number | null = null, smartId: number | null = null) {
+    if (this.notebookId === notebookId && this.view === view && this.shelfId === shelfId && this.smartId === smartId) return false;
     this.notebookId = notebookId;
-    this.view = notebookId == null ? view : 'all';
+    this.shelfId = notebookId == null ? shelfId : null;
+    this.smartId = notebookId == null && shelfId == null ? smartId : null;
+    this.view = notebookId == null && this.shelfId == null && this.smartId == null ? view : 'all';
     return true;
   }
 
@@ -64,6 +70,8 @@ export class NoteWorkspaceStore implements Store {
     try {
       const res = await api.notebooks.noteList.mutate({
         notebookId: this.notebookId,
+        shelfId: this.shelfId,
+        smartId: this.smartId,
         view: this.view,
         searchText: this.searchText,
         sort: (this.sort.value ?? 'updated') as NoteSort,
@@ -80,6 +88,17 @@ export class NoteWorkspaceStore implements Store {
       RootStore.Get(ToastPlugin).error(e?.message ?? String(e));
     } finally {
       if (seq === this.requestSeq) runInAction(() => (this.loading = false));
+    }
+  }
+
+  /** Set or clear the reminder of some notes. */
+  async setReminder(ids: number[], remindAt: Date | null) {
+    for (const id of ids) this.patchLocal(id, { remindAt });
+    try {
+      await api.reminders.set.mutate({ noteIds: ids, remindAt });
+      if (this.view === 'reminders') await this.load(true);
+    } catch (e: any) {
+      RootStore.Get(ToastPlugin).error(e?.message ?? String(e));
     }
   }
 
@@ -109,6 +128,7 @@ export class NoteWorkspaceStore implements Store {
           isStarred: false,
           color: '',
           wordCount: 0,
+          remindAt: null,
           notebookId: this.notebookId,
           notebookName: nb?.name ?? null,
           createdAt: new Date(note.createdAt ?? Date.now()),

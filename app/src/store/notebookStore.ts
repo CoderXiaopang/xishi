@@ -4,12 +4,14 @@ import { PromiseCall, PromiseState } from './standard/PromiseState';
 import { api } from '@/lib/trpc';
 
 export type NotebookItem = Awaited<ReturnType<typeof api.notebooks.list.query>>[number];
+export type ShelfItem = Awaited<ReturnType<typeof api.shelves.list.query>>[number];
+export type SmartNotebookItem = Awaited<ReturnType<typeof api.smartNotebooks.list.query>>[number];
 
 export type NotebookTreeNode = {
   id: number;
   name: string;
   children: NotebookTreeNode[];
-  metadata: { icon: string; color: string; noteCount: number; parentId: number | null; sortOrder: number };
+  metadata: { icon: string; color: string; noteCount: number; parentId: number | null; sortOrder: number; shelfId: number | null };
 };
 
 /** HTML attribute that marks a sidebar notebook row as a drop target for dragged notes. */
@@ -39,6 +41,14 @@ export class NotebookStore implements Store {
     function: async () => api.notebooks.list.query(),
   });
 
+  shelfList = new PromiseState({
+    function: async () => api.shelves.list.query(),
+  });
+
+  smartList = new PromiseState({
+    function: async () => api.smartNotebooks.list.query(),
+  });
+
   constructor() {
     makeAutoObservable(this);
   }
@@ -59,10 +69,63 @@ export class NotebookStore implements Store {
             id: nb.id,
             name: nb.name,
             children: build(nb.id, nextSeen),
-            metadata: { icon: nb.icon, color: nb.color, noteCount: nb.noteCount, parentId: nb.parentId, sortOrder: nb.sortOrder },
+            metadata: { icon: nb.icon, color: nb.color, noteCount: nb.noteCount, parentId: nb.parentId, sortOrder: nb.sortOrder, shelfId: nb.shelfId ?? null },
           };
         });
     return build(null, new Set());
+  }
+
+  /** Top-level notebooks of one drawer (null = not in any drawer), with their sub-trees. */
+  treeOf(shelfId: number | null): NotebookTreeNode[] {
+    const known = new Set((this.shelfList.value ?? []).map((s) => s.id));
+    // a notebook whose drawer is gone shows among the ungrouped ones
+    return this.tree.filter((n) => {
+      const own = n.metadata.shelfId != null && known.has(n.metadata.shelfId) ? n.metadata.shelfId : null;
+      return own === shelfId;
+    });
+  }
+
+  shelfNoteCount(shelfId: number) {
+    const sum = (nodes: NotebookTreeNode[]): number => nodes.reduce((a, n) => a + n.metadata.noteCount + sum(n.children), 0);
+    return sum(this.treeOf(shelfId));
+  }
+
+  async refreshShelves() {
+    await Promise.all([this.shelfList.call(), this.smartList.call()]);
+  }
+
+  async createShelf(name: string) {
+    const res = await PromiseCall(api.shelves.create.mutate({ name }));
+    await this.shelfList.call();
+    return res;
+  }
+
+  async updateShelf(params: { id: number; name?: string; icon?: string; sortOrder?: number }) {
+    const res = await PromiseCall(api.shelves.update.mutate(params));
+    await this.shelfList.call();
+    return res;
+  }
+
+  async removeShelf(id: number) {
+    const res = await PromiseCall(api.shelves.delete.mutate({ id }));
+    await Promise.all([this.shelfList.call(), this.refresh()]);
+    return res;
+  }
+
+  async moveShelf(id: number, direction: -1 | 1) {
+    const list = [...(this.shelfList.value ?? [])].sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id);
+    const i = list.findIndex((s) => s.id === id);
+    const j = i + direction;
+    if (i < 0 || j < 0 || j >= list.length) return;
+    [list[i], list[j]] = [list[j]!, list[i]!];
+    await Promise.all(list.map((s, k) => (s.sortOrder === k ? null : api.shelves.update.mutate({ id: s.id, sortOrder: k }))));
+    await this.shelfList.call();
+  }
+
+  async removeSmart(id: number) {
+    const res = await PromiseCall(api.smartNotebooks.delete.mutate({ id }));
+    await this.smartList.call();
+    return res;
   }
 
   get options(): { id: number; label: string }[] {
@@ -93,13 +156,13 @@ export class NotebookStore implements Store {
     await this.notebookList.call();
   }
 
-  async create(name: string, parentId: number | null = null) {
-    const res = await PromiseCall(api.notebooks.create.mutate({ name, parentId }));
+  async create(name: string, parentId: number | null = null, shelfId: number | null = null) {
+    const res = await PromiseCall(api.notebooks.create.mutate({ name, parentId, shelfId }));
     await this.refresh();
     return res;
   }
 
-  async update(params: { id: number; name?: string; icon?: string; color?: string; parentId?: number | null; sortOrder?: number }) {
+  async update(params: { id: number; name?: string; icon?: string; color?: string; parentId?: number | null; sortOrder?: number; shelfId?: number | null }) {
     const res = await PromiseCall(api.notebooks.update.mutate(params));
     await this.refresh();
     return res;

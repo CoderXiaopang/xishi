@@ -82,6 +82,9 @@ model notes {
   sparkKind         String          @default("") @db.VarChar(16)
   // A spark that was turned into a note points at that note
   settledNoteId     Int?
+  // Note reminder: when to remind, and when the last reminder went out
+  remindAt          DateTime?       @db.Timestamptz(6)
+  remindedAt        DateTime?       @db.Timestamptz(6)
   isArchived        Boolean         @default(false)
   isRecycle         Boolean         @default(false)
   isShare           Boolean         @default(false)
@@ -112,6 +115,7 @@ model notes {
   sparkLinksIn      sparkLink[]     @relation("SparkLinkTarget")
 
   @@index([notebookId])
+  @@index([remindAt])
 }
 
 // A link between a spark and another spark or note: suggested by similarity, then confirmed or dismissed.
@@ -142,12 +146,15 @@ model notebook {
   icon      String     @default("") @db.VarChar
   color     String     @default("") @db.VarChar
   parentId  Int?
+  // drawer the (top-level) notebook sits in; sub-notebooks follow their parent
+  shelfId   Int?
   sortOrder Int        @default(0)
   accountId Int
   createdAt DateTime   @default(now()) @db.Timestamptz(6)
   updatedAt DateTime   @updatedAt @db.Timestamptz(6)
 
   account  accounts   @relation(fields: [accountId], references: [id])
+  shelf    shelf?     @relation(fields: [shelfId], references: [id], onDelete: SetNull)
   parent   notebook?  @relation("NotebookTree", fields: [parentId], references: [id])
   children notebook[] @relation("NotebookTree")
   notes    notes[]
@@ -155,6 +162,34 @@ model notebook {
 
   @@index([accountId])
   @@index([parentId])
+}
+
+// A drawer: groups top-level notebooks in the sidebar.
+model shelf {
+  id        Int        @id @default(autoincrement())
+  name      String     @db.VarChar(255)
+  icon      String     @default("") @db.VarChar
+  sortOrder Int        @default(0)
+  accountId Int
+  createdAt DateTime   @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime   @updatedAt @db.Timestamptz(6)
+  notebooks notebook[]
+
+  @@index([accountId])
+}
+
+// A saved search: notes matching its rules show up in it (see shared/lib/smartRules.ts).
+model smartNotebook {
+  id        Int      @id @default(autoincrement())
+  name      String   @db.VarChar(255)
+  icon      String   @default("") @db.VarChar
+  rules     Json     @db.Json
+  sortOrder Int      @default(0)
+  accountId Int
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  @@index([accountId])
 }
 
 // Tasks with status, priority and dates, shown as list / kanban / calendar.

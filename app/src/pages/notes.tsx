@@ -9,7 +9,7 @@ import { NoteView, NoteWorkspaceStore } from '@/store/noteWorkspaceStore';
 import { NoteListPane } from '@/components/Notes/NoteListPane';
 import { NotePane } from '@/components/Notes/NotePane';
 
-const VIEWS: NoteView[] = ['all', 'recent', 'pinned', 'unfiled', 'starred'];
+const VIEWS: NoteView[] = ['all', 'recent', 'pinned', 'unfiled', 'starred', 'reminders'];
 
 /** Three-pane notes workspace: sidebar notebook tree | note list | editor. */
 const NotesPage = observer(() => {
@@ -24,16 +24,23 @@ const NotesPage = observer(() => {
   const notebookId = nbParam ? Number(nbParam) : null;
   const viewParam = params.get('view') as NoteView | null;
   const view: NoteView = viewParam && VIEWS.includes(viewParam) ? viewParam : 'all';
+  const shelfId = Number(params.get('shelfId')) || null;
+  const smartId = Number(params.get('smartId')) || null;
   const idParam = params.get('id');
   const selectedId = idParam ? Number(idParam) : null;
 
   const go = (next: { notebookId?: number | null; view?: NoteView; id?: number | null }) => {
-    const nb = next.notebookId !== undefined ? next.notebookId : notebookId;
-    const v = next.view ?? (next.notebookId !== undefined ? 'all' : view);
+    const scopeChange = next.notebookId !== undefined || next.view !== undefined;
     const id = next.id !== undefined ? next.id : selectedId;
-    const q = new URLSearchParams();
-    if (nb != null) q.set('notebookId', String(nb));
-    else if (v !== 'all') q.set('view', v);
+    // opening a note keeps the current scope (notebook, view, drawer or smart notebook)
+    const q = scopeChange ? new URLSearchParams() : new URLSearchParams(params);
+    if (scopeChange) {
+      const nb = next.notebookId !== undefined ? next.notebookId : notebookId;
+      const v = next.view ?? (next.notebookId !== undefined ? 'all' : view);
+      if (nb != null) q.set('notebookId', String(nb));
+      else if (v !== 'all') q.set('view', v);
+    }
+    q.delete('id');
     if (id != null) q.set('id', String(id));
     navigate(`/notes${q.toString() ? `?${q}` : ''}`, { replace: next.id !== undefined && next.notebookId === undefined && next.view === undefined });
   };
@@ -45,10 +52,10 @@ const NotesPage = observer(() => {
   // list scope follows the URL; the sidebar highlights the open notebook
   useEffect(() => {
     blinko.noteListFilterConfig.notebookId = notebookId;
-    ws.setScope(notebookId, view);
+    ws.setScope(notebookId, view, shelfId, smartId);
     ws.setSelecting(false);
     ws.load(true);
-  }, [notebookId, view]);
+  }, [notebookId, view, shelfId, smartId]);
 
   useEffect(() => () => void (blinko.noteListFilterConfig.notebookId = null), []);
 

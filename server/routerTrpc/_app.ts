@@ -27,6 +27,9 @@ import { notebookRouter } from './notebook';
 import { todoRouter } from './todo';
 import { weeklyReportRouter } from './weeklyReport';
 import { sparkRouter } from './spark';
+import { shelfRouter } from './shelf';
+import { smartNotebookRouter } from './smartNotebook';
+import { reminderRouter } from './reminder';
 export const appRouter = router({
   ai: aiRouter,
   notes: noteRouter,
@@ -50,6 +53,9 @@ export const appRouter = router({
   todos: todoRouter,
   weeklyReport: weeklyReportRouter,
   sparks: sparkRouter,
+  shelves: shelfRouter,
+  smartNotebooks: smartNotebookRouter,
+  reminders: reminderRouter,
 });
 
 export const createCaller = t.createCallerFactory(appRouter);

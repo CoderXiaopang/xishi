@@ -14,6 +14,7 @@ import { RebuildEmbeddingJob } from './jobs/rebuildEmbeddingJob';
 import { RecommandJob } from './jobs/recommandJob';
 import { AIScheduledTaskJob } from './jobs/aiScheduledTaskJob';
 import { WeeklyReportJob } from './jobs/weeklyReportJob';
+import { ReminderJob } from './jobs/reminderJob';
 
 // tRPC related imports
 import { createContext } from './context';
@@ -82,6 +83,7 @@ async function initializeJobs() {
     await RecommandJob.initialize();
     await AIScheduledTaskJob.initialize();
     await WeeklyReportJob.setup();
+    await ReminderJob.setup();
     
     console.log('All scheduled jobs initialized successfully');
   } catch (error) {

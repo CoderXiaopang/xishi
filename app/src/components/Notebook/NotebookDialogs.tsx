@@ -129,3 +129,43 @@ export const handleMoveSelectedNoteToNotebook = () => {
   if (!note?.id) return;
   showMoveToNotebookDialog([note.id], (note as any).notebookId ?? null);
 };
+
+/** Pick a drawer for a top-level notebook (or none). */
+const ShelfPicker = observer(({ notebookId }: { notebookId: number }) => {
+  const notebooks = RootStore.Get(NotebookStore);
+  const nb = notebooks.findById(notebookId);
+  const shelves = [...(notebooks.shelfList.value ?? [])].sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id);
+  const pick = async (shelfId: number | null) => {
+    await notebooks.update({ id: notebookId, shelfId });
+    RootStore.Get(DialogStore).close();
+  };
+  const row = (key: string, label: string, shelfId: number | null) => {
+    const current = (nb?.shelfId ?? null) === shelfId;
+    return (
+      <button
+        key={key}
+        onClick={() => pick(shelfId)}
+        className={`flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm transition-colors ${current ? 'bg-selected font-medium' : 'hover:bg-hover2'}`}
+      >
+        <span className="truncate">{label}</span>
+        {current && <span className="ml-auto text-xs text-subtle">✓</span>}
+      </button>
+    );
+  };
+  return (
+    <div className="flex flex-col gap-0.5 pb-3">
+      {shelves.map((s) => row(String(s.id), s.name, s.id))}
+      {row('none', i18n.t('no-drawer'), null)}
+      {shelves.length === 0 && <div className="px-3 pt-2 text-xs text-subtle">{i18n.t('no-drawers-yet')}</div>}
+    </div>
+  );
+});
+
+export const showMoveToShelfDialog = (notebookId: number) => {
+  RootStore.Get(DialogStore).setData({
+    isOpen: true,
+    size: 'sm',
+    title: i18n.t('move-to-drawer'),
+    content: <ShelfPicker notebookId={notebookId} />,
+  });
+};

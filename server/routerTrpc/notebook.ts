@@ -7,6 +7,7 @@ import { noteListOutline } from '@shared/lib/noteOutline';
 import { countWords } from '@shared/lib/noteStats';
 import { NoteType } from '@shared/lib/types';
 import { Prisma } from '@prisma/client';
+import { buildSmartWhere, smartRulesSchema } from '@shared/lib/smartRules';
 
 const noteListItemSchema = z.object({
   id: z.number().int(),
@@ -19,6 +20,7 @@ const noteListItemSchema = z.object({
   wordCount: z.number().int(),
   notebookId: z.number().int().nullable(),
   notebookName: z.string().nullable(),
+  remindAt: z.date().nullable(),
   createdAt: z.date(),
   updatedAt: z.date(),
 });
@@ -30,8 +32,14 @@ const nameSchema = z.string().trim().min(1).max(255);
 async function loadUserNotebooks(accountId: number) {
   return prisma.notebook.findMany({
     where: { accountId },
-    select: { id: true, parentId: true },
+    select: { id: true, parentId: true, shelfId: true },
   });
+}
+
+async function assertShelfOwned(accountId: number, shelfId: number | null | undefined) {
+  if (shelfId == null) return;
+  const shelf = await prisma.shelf.findFirst({ where: { id: shelfId, accountId }, select: { id: true } });
+  if (!shelf) throw new Error('Drawer not found');
 }
 
 export const notebookRouter = router({
@@ -57,6 +65,7 @@ export const notebookRouter = router({
         parentId: z.number().int().nullable().default(null),
         icon: z.string().max(255).default(''),
         color: z.string().max(64).default(''),
+        shelfId: z.number().int().nullable().default(null),
       }),
     )
     .output(notebookSchema)
@@ -64,6 +73,9 @@ export const notebookRouter = router({
       const accountId = Number(ctx.id);
       const error = validateParent(await loadUserNotebooks(accountId), null, input.parentId);
       if (error) throw new Error(error);
+      await assertShelfOwned(accountId, input.shelfId);
+      // only top-level notebooks sit in a drawer
+      if (input.parentId != null) input.shelfId = null;
 
       const last = await prisma.notebook.findFirst({
         where: { accountId, parentId: input.parentId },
@@ -86,6 +98,7 @@ export const notebookRouter = router({
         color: z.string().max(64).optional(),
         parentId: z.number().int().nullable().optional(),
         sortOrder: z.number().int().optional(),
+        shelfId: z.number().int().nullable().optional(),
       }),
     )
     .output(notebookSchema)
@@ -94,6 +107,9 @@ export const notebookRouter = router({
       const { id, ...data } = input;
       const all = await loadUserNotebooks(accountId);
       if (!all.some((nb) => nb.id === id)) throw new Error('Notebook not found');
+      if (data.shelfId !== undefined) await assertShelfOwned(accountId, data.shelfId);
+      // moving under another notebook takes it out of its drawer
+      if (data.parentId != null) data.shelfId = null;
 
       if (data.parentId !== undefined) {
         const error = validateParent(all, id, data.parentId);
@@ -128,7 +144,11 @@ export const notebookRouter = router({
       z.object({
         /** a notebook id, or one of the special views */
         notebookId: z.number().int().nullable().default(null),
-        view: z.enum(['all', 'recent', 'pinned', 'unfiled', 'starred']).default('all'),
+        /** every notebook in a drawer (and their sub-notebooks) */
+        shelfId: z.number().int().nullable().default(null),
+        /** a smart notebook: notes matching its rules */
+        smartId: z.number().int().nullable().default(null),
+        view: z.enum(['all', 'recent', 'pinned', 'unfiled', 'starred', 'reminders']).default('all'),
         includeSubNotebooks: z.boolean().default(true),
         searchText: z.string().max(200).default(''),
         sort: z.enum(['updated', 'created', 'title']).default('updated'),
@@ -140,7 +160,19 @@ export const notebookRouter = router({
     .mutation(async function ({ input, ctx }) {
       const accountId = Number(ctx.id);
       const where: Prisma.notesWhereInput = { accountId, isRecycle: false, isArchived: false };
-      if (input.notebookId != null) {
+      if (input.smartId != null) {
+        const smart = await prisma.smartNotebook.findFirst({ where: { id: input.smartId, accountId } });
+        if (!smart) throw new Error('Smart notebook not found');
+        const rules = smartRulesSchema.safeParse(smart.rules);
+        if (!rules.success) return { items: [], total: 0 };
+        const all = await loadUserNotebooks(accountId);
+        where.AND = [buildSmartWhere(rules.data, { notebookIds: (id) => collectDescendantIds(all, id) }) as Prisma.notesWhereInput];
+      } else if (input.shelfId != null) {
+        const all = await loadUserNotebooks(accountId);
+        const ids = all.filter((nb) => nb.shelfId === input.shelfId && nb.parentId == null).flatMap((nb) => collectDescendantIds(all, nb.id));
+        where.notebookId = { in: ids };
+        where.type = { in: [NoteType.NOTE, NoteType.BLINKO] };
+      } else if (input.notebookId != null) {
         const ids = input.includeSubNotebooks ? collectDescendantIds(await loadUserNotebooks(accountId), input.notebookId) : [input.notebookId];
         where.notebookId = { in: ids };
         // inside a notebook show everything the user filed there except legacy todo notes
@@ -154,6 +186,10 @@ export const notebookRouter = router({
           where.type = { in: [NoteType.NOTE, NoteType.BLINKO] };
           where.isStarred = true;
         }
+        if (input.view === 'reminders') {
+          where.type = { in: [NoteType.NOTE, NoteType.BLINKO] };
+          where.remindAt = { not: null };
+        }
       }
       const q = input.searchText.trim();
       if (q) where.OR = [{ content: { contains: q, mode: 'insensitive' } }, { title: { contains: q, mode: 'insensitive' } }];
@@ -162,6 +198,8 @@ export const notebookRouter = router({
       const byTitle = input.sort === 'title';
       const orderBy: Prisma.notesOrderByWithRelationInput[] = recent
         ? [{ updatedAt: 'desc' }]
+        : input.view === 'reminders' && input.notebookId == null && input.smartId == null && input.shelfId == null
+        ? [{ remindAt: 'asc' }]
         : [{ isTop: 'desc' }, input.sort === 'created' ? { createdAt: 'desc' } : { updatedAt: 'desc' }];
       const take = recent ? Math.min(input.size, 30) : byTitle ? 1000 : input.size;
       const skip = recent || byTitle ? 0 : (input.page - 1) * input.size;
@@ -172,7 +210,7 @@ export const notebookRouter = router({
           orderBy,
           skip,
           take,
-          select: { id: true, title: true, content: true, type: true, isTop: true, isStarred: true, color: true, notebookId: true, createdAt: true, updatedAt: true, notebook: { select: { name: true } } },
+          select: { id: true, title: true, content: true, type: true, isTop: true, isStarred: true, color: true, remindAt: true, notebookId: true, createdAt: true, updatedAt: true, notebook: { select: { name: true } } },
         }),
         recent ? Promise.resolve(0) : prisma.notes.count({ where }),
       ]);
@@ -180,6 +218,7 @@ export const notebookRouter = router({
         ...r,
         isStarred: r.isStarred ?? false,
         color: r.color ?? '',
+        remindAt: r.remindAt ?? null,
         ...noteListOutline(title, content),
         wordCount: countWords(content),
         notebookName: notebook?.name ?? null,

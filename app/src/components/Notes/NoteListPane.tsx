@@ -12,6 +12,7 @@ import { Icon } from '@/components/Common/Iconify/icons';
 import { showMoveToNotebookDialog } from '@/components/Notebook/NotebookDialogs';
 import { ColorDot } from './NoteColor';
 import { BulkBar } from './BulkBar';
+import { showSmartNotebookDialog } from '@/components/Notebook/SmartNotebooks';
 
 export function formatListTime(d: Date | string) {
   const t = dayjs(d);
@@ -21,6 +22,15 @@ export function formatListTime(d: Date | string) {
   return t.format(t.year() === now.year() ? 'MM-DD' : 'YYYY-MM-DD');
 }
 const i18nYesterday = () => i18n.t('yesterday');
+
+/** Reminder time, short: today 14:00 · tomorrow 09:00 · 12-20 09:00 */
+export function formatRemindTime(d: Date | string) {
+  const t = dayjs(d);
+  const now = dayjs();
+  if (t.isSame(now, 'day')) return t.format('HH:mm');
+  if (t.isSame(now.add(1, 'day'), 'day')) return `${i18n.t('tomorrow')} ${t.format('HH:mm')}`;
+  return t.format(t.year() === now.year() ? 'MM-DD HH:mm' : 'YYYY-MM-DD HH:mm');
+}
 
 const NoteRow = observer(({ item, selected, onOpen, onDuplicate }: { item: NoteListItem; selected: boolean; onOpen: () => void; onDuplicate: () => void }) => {
   const { t } = useTranslation();
@@ -47,6 +57,12 @@ const NoteRow = observer(({ item, selected, onOpen, onDuplicate }: { item: NoteL
       {item.snippet && <div className="text-[12px] leading-[18px] text-muted2 mt-1 line-clamp-2 break-all">{item.snippet}</div>}
       <div className="flex items-center gap-2 mt-1.5 text-[11px] text-subtle">
         <span>{formatListTime(ws.sort.value === 'created' ? item.createdAt : item.updatedAt)}</span>
+        {item.remindAt && (
+          <span className={`flex items-center gap-0.5 ${new Date(item.remindAt) < new Date() ? 'text-danger' : 'text-gold'}`} title={t('reminder')}>
+            <Icon icon="mingcute:alarm-2-line" width={11} />
+            {formatRemindTime(item.remindAt)}
+          </span>
+        )}
         {item.wordCount > 0 && <span className="ml-auto order-last">{t('words-count', { count: item.wordCount })}</span>}
         {item.notebookName && ws.notebookId == null && (
           <span className="flex items-center gap-0.5 truncate">
@@ -93,7 +109,7 @@ const NoteRow = observer(({ item, selected, onOpen, onDuplicate }: { item: NoteL
   );
 });
 
-const VIEW_TITLE: Record<string, string> = { all: 'all-notes', recent: 'recent', pinned: 'top', unfiled: 'unfiled', starred: 'favorites' };
+const VIEW_TITLE: Record<string, string> = { all: 'all-notes', recent: 'recent', pinned: 'top', unfiled: 'unfiled', starred: 'favorites', reminders: 'reminders' };
 
 const SORT_LABEL: Record<NoteSort, string> = { updated: 'sort-by-updated', created: 'sort-by-created', title: 'sort-by-title' };
 
@@ -110,6 +126,8 @@ export const NoteListPane = observer(({ onOpen, onOpenNotebook, className }: { o
   const current = ws.notebookId != null ? notebooks.notebookList.value?.find((n) => n.id === ws.notebookId) : null;
   const children = ws.notebookId != null ? (notebooks.notebookList.value ?? []).filter((n) => n.parentId === ws.notebookId) : [];
   const parent = current?.parentId != null ? notebooks.notebookList.value?.find((n) => n.id === current.parentId) : null;
+  const shelf = ws.shelfId != null ? notebooks.shelfList.value?.find((s) => s.id === ws.shelfId) : null;
+  const smart = ws.smartId != null ? notebooks.smartList.value?.find((s) => s.id === ws.smartId) : null;
 
   const onSearch = (v: string) => {
     setSearch(v);
@@ -144,11 +162,24 @@ export const NoteListPane = observer(({ onOpen, onOpenNotebook, className }: { o
               </div>
             )}
             <div className="text-[15px] font-semibold truncate">
-              {current ? `${current.icon ? `${current.icon} ` : ''}${current.name}` : t(VIEW_TITLE[ws.view] ?? 'all-notes')}
+              {current
+                ? `${current.icon ? `${current.icon} ` : ''}${current.name}`
+                : shelf
+                ? shelf.name
+                : smart
+                ? smart.name
+                : t(VIEW_TITLE[ws.view] ?? 'all-notes')}
             </div>
             <div className="text-[11px] text-subtle">{t('notes-count', { count: ws.total })}</div>
           </div>
           <div className="ml-auto flex items-center gap-0.5">
+            {smart && (
+              <Tooltip content={t('smart-edit')}>
+                <Button isIconOnly size="sm" variant="light" onPress={() => showSmartNotebookDialog(smart)} aria-label={t('smart-edit')}>
+                  <Icon icon="mingcute:filter-2-line" width={17} className="text-muted2" />
+                </Button>
+              </Tooltip>
+            )}
             <Dropdown>
               <DropdownTrigger>
                 <Button isIconOnly size="sm" variant="light">

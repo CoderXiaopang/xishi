@@ -8,6 +8,7 @@ import { BaseStore } from '@/store/baseStore';
 import { BlinkoStore } from '@/store/blinkoStore';
 import { eventBus } from '@/lib/event';
 import { NotebookPanel } from '../Notebook/NotebookPanel';
+import { SmartNotebookPanel } from '../Notebook/SmartNotebooks';
 import { TagListPanel } from '../Common/TagListPanel';
 import { AppModule } from './AppRail';
 import { KIND_META, SPARK_KINDS } from '../Sparks/kinds';
@@ -48,7 +49,7 @@ export const ModuleSidebar = observer(({ module }: { module: AppModule }) => {
   const view = params.get('view') ?? 'all';
   const nb = params.get('notebookId');
   const path = params.get('path');
-  const notesActive = (v: string) => onNotes && !nb && view === v;
+  const notesActive = (v: string) => onNotes && !nb && !params.get('shelfId') && !params.get('smartId') && view === v;
   const onSparks = location.pathname === '/sparks';
   const sparkKind = params.get('kind') ?? 'all';
   const sc = blinko.sparkCounts ?? {};
@@ -91,6 +92,7 @@ export const ModuleSidebar = observer(({ module }: { module: AppModule }) => {
               <NavRow icon="hugeicons:note-01" label={t('all-notes')} active={notesActive('all')} onClick={() => navigate('/notes')} />
               <NavRow icon="mingcute:star-line" label={t('favorites')} active={notesActive('starred')} onClick={() => navigate('/notes?view=starred')} />
               <NavRow icon="hugeicons:clock-01" label={t('recent')} active={notesActive('recent')} onClick={() => navigate('/notes?view=recent')} />
+              <NavRow icon="mingcute:alarm-2-line" label={t('reminders')} active={notesActive('reminders')} onClick={() => navigate('/notes?view=reminders')} />
               <NavRow icon="hugeicons:pin" label={t('top')} active={notesActive('pinned')} onClick={() => navigate('/notes?view=pinned')} />
               <NavRow icon="hugeicons:inbox" label={t('unfiled')} active={notesActive('unfiled')} onClick={() => navigate('/notes?view=unfiled')} />
               <NavRow icon="solar:box-broken" label={t('archived')} active={location.pathname === '/' && path === 'archived'} onClick={() => navigate('/?path=archived')} />
@@ -98,6 +100,9 @@ export const ModuleSidebar = observer(({ module }: { module: AppModule }) => {
             </div>
             <div className="xishi-tree mt-2">
               <NotebookPanel />
+            </div>
+            <div className="xishi-tree">
+              <SmartNotebookPanel />
             </div>
             {!!blinko.tagList.value?.listTags?.length && (
               <div className="xishi-tree">

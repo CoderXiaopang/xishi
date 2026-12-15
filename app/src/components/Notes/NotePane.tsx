@@ -22,6 +22,7 @@ import { NoteAiPanel } from './NoteAiPanel';
 import { TagBar } from './TagBar';
 import { TitleInput } from './TitleInput';
 import { ColorPicker } from './NoteColor';
+import { ReminderButton } from './ReminderButton';
 
 const AUTOSAVE_MS = 1200;
 const VIEW_MODE_KEY = 'blinko-editor-view-mode';
@@ -260,6 +261,13 @@ export const NotePane = observer(({ noteId, onBack, onOpenNote, className }: { n
             </span>
           </Tooltip>
           <div className="ml-auto flex shrink-0 items-center gap-0.5">
+            {note && (
+              <ReminderButton
+                noteId={note.id!}
+                remindAt={listItem ? listItem.remindAt : ((note as any).remindAt ?? null)}
+                onChange={(d) => ((blinko.curSelectedNote as any).remindAt = d)}
+              />
+            )}
             <Tooltip content={isStarred ? t('unstar') : t('star')}>
               <Button isIconOnly size="sm" variant="light" onPress={() => setFlags({ isStarred: !isStarred })}>
                 <Icon icon={isStarred ? 'mingcute:star-fill' : 'mingcute:star-line'} width={17} className={isStarred ? 'text-gold' : 'text-muted2'} />
