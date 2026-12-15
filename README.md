@@ -1,98 +1,92 @@
-<p align="center"><img src="./app/public/logo.png" width="96" alt="Xishi" /></p>
+<p align="center"><img src="./app/public/logo.png" width="96" alt="夕拾" /></p>
 
-<h1 align="center">Xishi 夕拾</h1>
+<h1 align="center">夕拾 Xishi</h1>
 
-<p align="center">Self-hosted AI notes, knowledge base and to-dos. Jot things down by day, gather them up at dusk.</p>
+<p align="center">自托管的 AI 笔记、知识库和待办。白天随手记，傍晚再收拾。</p>
 
-> Xishi is an independently maintained derivative of the open-source project [Blinko](https://github.com/blinko-space/blinko) (GPL-3.0) and is distributed under the same license.
-> Blinko's full commit history and authorship are preserved, and upstream changes are merged from time to time.
-> Added on top of Blinko so far: nested notebooks with drag-and-drop filing; more is in progress. [中文](README.zh-CN.md)
+<p align="center">中文 · <a href="README.en.md">English</a></p>
 
 ---
 
-The original Blinko README follows:
+夕拾是一个可以自己部署的笔记应用：笔记、闪念、待办、周报和附件都放在一处，数据全在你自己的服务器上。界面按桌面笔记软件来设计，左边是模块栏，往右依次是侧栏、列表和编辑区。
 
+## 功能
 
-<img style="border-radius:20px;margin-bottom:20px" src="./app/public/home.png" alt="Blinko" />
+**笔记**
+- 三栏工作区：笔记本树、笔记列表、编辑器，自动保存
+- 多级笔记本，可拖拽归档；**抽屉**把笔记本分组，打开抽屉就能看到里面所有笔记
+- **智能笔记本**：按标签、内容、笔记本、颜色、收藏、置顶、时间、附件、提醒等条件自动收集笔记，规则可选「全部满足」或「任一满足」
+- **笔记提醒**：1 小时后、今晚、明天、下周一，或自定义时间；到点弹出提醒并进通知中心，也支持系统通知
+- 标题、收藏、置顶、颜色标签、复制、批量操作（移动、加标签、删除等）
+- Markdown 编辑，`#标签` 直接写在正文里
 
-<h1 align="center">Blinko</h1>
+**闪念**
+- 收件箱随手记，自动分成想法、问题、事实、行动、引用、感受六类（配置了 AI 模型时可让 AI 分类）
+- 自动推荐相关闪念并建立双向链接
+- 几条闪念可以合并成一篇笔记，或者一键转成待办
 
-<div align="center">
+**待办与日程**
+- 待办列表，周视图和日视图日历
+- AI 把一件大事拆成几步
 
-![Docker Pulls](https://img.shields.io/docker/pulls/blinkospace/blinko?color=ff4444&labelColor=black&logo=docker&logoColor=white&style=flat-square)
-![GitHub issues](https://img.shields.io/github/v/release/blinko-space/blinko?color=369eff&labelColor=black&logo=github&style=flat-square)
-![Docker Release](https://img.shields.io/docker/v/blinkospace/blinko?color=369eff&label=docker&labelColor=black&logo=docker&logoColor=white&style=flat-square&sort=semver)
-![Release Data](https://img.shields.io/github/release-date/blinko-space/blinko?labelColor=black&style=flat-square)
-![Release Data]( https://img.shields.io/github/contributors/blinko-space/blinko?color=c4f042&labelColor=black&style=flat-square)
-![Release Data](https://img.shields.io/github/forks/blinko-space/blinko?color=8ae8ff&labelColor=black&style=flat-square)
-![Release Data]( https://img.shields.io/github/stars/blinko-space/blinko?color=ffcb47&labelColor=black&style=flat-square)
-![Release Data]( https://img.shields.io/github/issues/blinko-space/blinko?color=ff80eb&labelColor=black&style=flat-square)
-![GitHub license](https://img.shields.io/github/license/blinko-space/blinko?color=white&labelColor=black&logo=github&style=flat-square)
-![GitHub last commit](https://img.shields.io/github/last-commit/blinko-space/blinko?color=369eff&labelColor=black&logo=github&style=flat-square)
+**报告**
+- AI 生成周报、月报和自定义时间段的报告
+- 报告库：按周期归档，保留历史版本，能对比两个版本的差异
 
-</div>
+**附件中心**
+- 所有附件集中查看，按图片、文档、音视频等类型筛选，带预览，能跳回所在笔记
 
-<div align="center">
+**其他**
+- 全局快速记录：`⌥N`（Windows/Linux 为 `Alt+N`）
+- 模块快捷键：`⌘⇧1` 起依次切换笔记、待办、报告、附件、闪念、AI、统计
+- 基于 RAG 的 AI 问答和自然语言搜索，支持 OpenAI、Anthropic、Google、Ollama 等多种模型
+- 中文 / 英文界面，浅色 / 深色主题，适配手机
 
-[Live Demo](https://demo.blinko.space) •
-[Official Site](https://blinko.space) •
-[Documents](https://docs.blinko.space/) •
-[Telegram Chinese](https://t.me/blinkoChinese) •
-[Telegram English](https://t.me/blinkoEnglish) •
-[中文](README.zh-CN.md)
-</div>
+## 用 Docker 部署
 
-> Live Demo: username:blinko password:blinko
-
-
-
-Blinko is an AI-powered card note-taking project. Designed for individuals who want to quickly capture and organize their fleeting thoughts. Blinko allows users to seamlessly jot down ideas the moment they strike, ensuring that no spark of creativity is lost.
-
-<p align="center">
-  <a href="https://www.pikapods.com/pods?run=blinko"><img src="./app/public/run-on-pikapods.svg" alt="Run on PikaPods" height="68" /></a>
-  &nbsp;&nbsp;
-  <a href="https://www.zimaspace.com/zimaos?utm_source=github&amp;utm_medium=referral&amp;utm_campaign=blinko_readme&amp;utm_content=zimaos_link"><img src="./app/public/run-on-zimaos-v2.svg" alt="Run on ZimaOS" height="68" /></a>
-</p>
-
-## 🚀Main Features
-- 🤖**AI-Enhanced Note Retrieval** ：With Blinko's advanced AI-powered RAG (Retrieval-Augmented Generation), you can quickly search and access your notes using natural language queries, making it effortless to find exactly what you need.
-
-- 🔒**Data Ownership** :Your privacy matters. All your notes and data are stored securely in your self-hosted environment, ensuring complete control over your information.
-
-- 🚀**Efficient and Fast** :Capture ideas instantly and store them as plain text for easy access, with full Markdown support for quick formatting and seamless sharing.
-
-- 💡**Lightweight architecture with multi-platform support** :Built with Tauri, Blinko features a clean and lightweight architecture that delivers robust performance while maintaining exceptional speed and efficiency, with native support for multi-platform deployment including macOS, Windows, Android, and Linux.
-
-- 🔓**Open for Collaboration** :As an open-source project, Blinko invites contributions from the community. All code is transparent and available on GitHub, fostering a spirit of collaboration and constant improvement.
-
-## 📦Start with Docker in seconds
+需要 Docker 和 Docker Compose。
 
 ```bash
-curl -s https://raw.githubusercontent.com/blinko-space/blinko/main/install.sh | bash
+git clone https://github.com/CoderXiaopang/xishi.git
+cd xishi
+cp .env.deploy.example .env.deploy
 ```
 
-## 👨🏼‍💻Contribution
-Contributions are the heart of what makes the open-source community so dynamic, creative, and full of learning opportunities. Your involvement helps drive innovation and growth. We deeply value any contribution you make, and we're excited to have you as part of our community. Thank you for your support! 🙌
+编辑 `.env.deploy`，至少填上这两项（可用 `openssl rand -hex 32` 生成）：
 
-[![Contributors](https://contrib.rocks/image?repo=blinko-space/blinko)]([...](https://github.com/blinko-space/blinko/graphs/contributors))
+```ini
+XISHI_SECRET=一串随机字符
+XISHI_DB_PASSWORD=数据库密码
+```
 
+然后构建并启动：
 
+```bash
+docker compose -f docker-compose.xishi.yml --env-file .env.deploy up -d --build
+```
 
-## Sponsorship
-If you find Blinko valuable, consider supporting us! Your contribution will enable us to continue enhancing and maintaining the project for everyone. Thank you for helping us grow. If you'd like to deploy Blinko, you can also use PikaPods to support Blinko. 20% of the deployment fees generated on PikaPods will be contributed to Blinko.
+打开 <http://localhost:1112>，第一个注册的账号就是管理员。国内网络构建慢的话，把 `.env.deploy` 里的 `USE_MIRROR` 设成 `true`。
 
-[![Run on PikaPods](./app/public/run-on-pikapods.svg)](https://www.pikapods.com/pods?run=blinko)
+AI 相关功能（AI 分类、周报、问答、拆任务）需要先在「设置 → AI」里配置模型，其余功能不配置也能用。
 
-[https://ko-fi.com/blinkospace](https://ko-fi.com/blinkospace)
+## 本地开发
 
-[https://afdian.com/a/blinkospace/plan](https://afdian.com/a/blinkospace/plan)
+需要 [Bun](https://bun.sh) 1.2 以上、Node.js 20 以上和 PostgreSQL。
 
-## Sponsors
+```bash
+bun install
+# 在项目根目录建 .env，至少包含：
+#   DATABASE_URL=postgresql://用户:密码@localhost:5432/xishi
+#   NEXTAUTH_SECRET=一串随机字符
+bun run prisma:generate
+bun run prisma:migrate:deploy
+bun run dev:backend           # http://localhost:1111
+```
 
-- [ZimaOS — A simplified, focused, and open NAS OS](https://www.zimaspace.com/zimaos?utm_source=github&utm_medium=referral&utm_campaign=blinko_readme&utm_content=zimaos_link)
-- [PikaPods — Deploy Blinko with one click](https://www.pikapods.com/pods?run=blinko)
+后端测试在 `server/__tests__`，在 `server/` 目录下用 `bun test` 运行。
 
-## FAQ
-Q: Why does the MacOS device installation show as damaged?
+## 来源与许可
 
-A: macOS adds an attribute called com.apple.quarantine to apps that are not notarized when downloading or installing them. This command is used to manually remove that attribute. Run sudo xattr -rd com.apple.quarantine /Applications/blinko.app
+夕拾是开源项目 [Blinko](https://github.com/blinko-space/blinko) 的衍生版本，独立维护。Blinko 的提交历史和作者信息完整保留，上游的更新会不定期合并进来。
+
+和 Blinko 一样，夕拾以 [GPL-3.0](LICENSE) 许可发布。

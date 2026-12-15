@@ -1,0 +1,92 @@
+<p align="center"><img src="./app/public/logo.png" width="96" alt="Xishi" /></p>
+
+<h1 align="center">Xishi 夕拾</h1>
+
+<p align="center">Self-hosted AI notes, knowledge base and to-dos. Jot things down by day, gather them up at dusk.</p>
+
+<p align="center"><a href="README.md">中文</a> · English</p>
+
+---
+
+Xishi is a notes app you host yourself. Notes, quick thoughts, to-dos, reports and attachments live in one place, and all your data stays on your own server. The layout follows a desktop notes app: a module rail on the left, then a sidebar, a list and the editor.
+
+## Features
+
+**Notes**
+- Three-pane workspace: notebook tree, note list and editor, with autosave
+- Nested notebooks with drag-and-drop filing. **Drawers** group notebooks; open a drawer to see all of its notes
+- **Smart notebooks** collect notes by rules: tag, text, notebook, colour, starred, pinned, dates, attachments or reminders. Match all of the rules or any of them
+- **Reminders**: in 1 hour, tonight, tomorrow, next Monday, or a time you pick. When one is due it pops up in the app, lands in the notification centre and can show as a system notification
+- Titles, stars, pins, colour labels, duplicate, and bulk actions (move, tag, delete…)
+- Markdown editing, with `#tags` written inline
+
+**Sparks**
+- An inbox for quick thoughts, sorted into idea, question, fact, action, quote and feeling (or sorted by AI if you have a model configured)
+- Suggests related sparks and links them both ways
+- Merge several sparks into one note, or turn one into a to-do
+
+**To-dos and calendar**
+- To-do list with week and day calendar views
+- AI can split a big task into steps
+
+**Reports**
+- AI weekly, monthly and custom-range reports
+- Report library: filed by period, with past versions you can compare side by side
+
+**Attachments**
+- Every attachment in one place, filtered by images, documents, media or other files, with previews and a link back to its note
+
+**Also**
+- Global quick capture: `⌥N` (`Alt+N` on Windows/Linux)
+- Module shortcuts: `⌘⇧1` and up switch between notes, to-dos, reports, attachments, sparks, AI and analytics
+- RAG-based AI chat and natural-language search, with OpenAI, Anthropic, Google, Ollama and other providers
+- Chinese and English, light and dark themes, works on phones
+
+## Run with Docker
+
+You need Docker and Docker Compose.
+
+```bash
+git clone https://github.com/CoderXiaopang/xishi.git
+cd xishi
+cp .env.deploy.example .env.deploy
+```
+
+Edit `.env.deploy` and fill in at least these two (`openssl rand -hex 32` makes a good value):
+
+```ini
+XISHI_SECRET=a-random-string
+XISHI_DB_PASSWORD=a-database-password
+```
+
+Then build and start:
+
+```bash
+docker compose -f docker-compose.xishi.yml --env-file .env.deploy up -d --build
+```
+
+Open <http://localhost:1112>. The first account you register becomes the admin. If the build is slow from mainland China, set `USE_MIRROR=true` in `.env.deploy`.
+
+The AI features (spark sorting, reports, chat, task splitting) need a model set up under Settings → AI first. Everything else works without one.
+
+## Development
+
+You need [Bun](https://bun.sh) 1.2+, Node.js 20+ and PostgreSQL.
+
+```bash
+bun install
+# create .env in the project root with at least:
+#   DATABASE_URL=postgresql://user:password@localhost:5432/xishi
+#   NEXTAUTH_SECRET=a-random-string
+bun run prisma:generate
+bun run prisma:migrate:deploy
+bun run dev:backend           # http://localhost:1111
+```
+
+Server tests live in `server/__tests__`; run them with `bun test` from `server/`.
+
+## Origin and license
+
+Xishi is an independently maintained derivative of the open-source project [Blinko](https://github.com/blinko-space/blinko). Blinko's full commit history and authorship are kept, and upstream changes are merged in from time to time.
+
+Like Blinko, Xishi is released under the [GPL-3.0](LICENSE) license.
