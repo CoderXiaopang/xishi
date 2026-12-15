@@ -1,7 +1,7 @@
-# 夕拾 Xishi: build from this repo and run with its own PostgreSQL.
+# 夕拾 Xishi with its own PostgreSQL. Pulls the prebuilt image; add --build to build from this repo.
 #
 #   cp .env.deploy.example .env.deploy   # then set a random XISHI_SECRET and DB password
-#   docker compose -f docker-compose.xishi.yml --env-file .env.deploy up -d --build
+#   docker compose -f docker-compose.xishi.yml --env-file .env.deploy up -d
 #
 # Open http://localhost:${XISHI_PORT:-1112}; the first account you register becomes the admin.
 
@@ -12,7 +12,8 @@ services:
       dockerfile: dockerfile
       args:
         USE_MIRROR: ${USE_MIRROR:-false}
-    image: xishi:local
+    image: ghcr.io/coderxiaopang/xishi:${XISHI_VERSION:-latest}
+    pull_policy: missing
     container_name: xishi
     environment:
       NODE_ENV: production
