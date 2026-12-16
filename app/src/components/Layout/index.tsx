@@ -16,6 +16,7 @@ import AiWritePop from '../Common/PopoverFloat/aiWritePop';
 import { Sidebar } from './Sidebar';
 import { ReminderWatcher } from '@/components/Notes/ReminderWatcher';
 import { SearchPalette } from '@/components/Search/SearchPalette';
+import { Welcome } from '@/components/Onboarding/Welcome';
 import { AppRail, moduleOf } from './AppRail';
 import { ModuleSidebar, hasModuleSidebar } from './ModuleSidebar';
 import { MobileNavBar } from './MobileNavBar';
@@ -94,6 +95,7 @@ export const CommonLayout = observer(({ children, header }: { children?: React.R
       <AiWritePop />
       <ReminderWatcher />
       <SearchPalette />
+      <Welcome />
 
       <Menu style={{
         bmMenuWrap: {

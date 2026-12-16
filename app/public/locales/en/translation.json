@@ -1405,5 +1405,21 @@
   "rewrite-drop": "Drop this change",
   "rewrite-apply": "Apply {{count}} changes",
   "rewrite-applied": "Applied {{count}} changes",
-  "rewrite-undo-hint": "What the note said before goes to Version history"
+  "rewrite-undo-hint": "What the note said before goes to Version history",
+  "welcome-title": "Welcome to Xishi",
+  "welcome-subtitle": "Jot things down by day, gather them up at dusk. Here is what's inside:",
+  "welcome-f-notes": "Notes",
+  "welcome-f-notes-d": "Nested notebooks, drawers, smart notebooks, templates, daily notes",
+  "welcome-f-sparks": "Sparks",
+  "welcome-f-sparks-d": "⌥N to capture; they sort themselves, then become notes",
+  "welcome-f-projects": "Projects",
+  "welcome-f-projects-d": "Docs, tasks, files and links of one piece of work together",
+  "welcome-f-links": "Linked notes",
+  "welcome-f-links-d": "Type [[ to link a note; see backlinks under it",
+  "welcome-f-search": "Search everything",
+  "welcome-f-search-d": "⌘K finds notes, tasks, projects and files",
+  "welcome-f-backup": "Your data is yours",
+  "welcome-f-backup-d": "Export everything as Markdown; import from Obsidian",
+  "welcome-blank": "Start empty",
+  "welcome-samples": "Add sample content"
 }

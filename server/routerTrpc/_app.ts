@@ -36,6 +36,7 @@ import { backupRouter } from './backup';
 import { linksRouter } from './links';
 import { templateRouter } from './templates';
 import { searchRouter } from './search';
+import { onboardingRouter } from './onboarding';
 export const appRouter = router({
   ai: aiRouter,
   notes: noteRouter,
@@ -68,6 +69,7 @@ export const appRouter = router({
   links: linksRouter,
   templates: templateRouter,
   search: searchRouter,
+  onboarding: onboardingRouter,
 });
 
 export const createCaller = t.createCallerFactory(appRouter);

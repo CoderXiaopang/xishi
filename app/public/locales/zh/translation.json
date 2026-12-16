@@ -1405,5 +1405,21 @@
   "rewrite-drop": "不要这处",
   "rewrite-apply": "应用 {{count}} 处改动",
   "rewrite-applied": "已应用 {{count}} 处改动",
-  "rewrite-undo-hint": "改之前的内容会存进历史版本，随时能恢复"
+  "rewrite-undo-hint": "改之前的内容会存进历史版本，随时能恢复",
+  "welcome-title": "欢迎使用夕拾",
+  "welcome-subtitle": "白天随手记，傍晚再收拾。先看看这里都有什么：",
+  "welcome-f-notes": "笔记",
+  "welcome-f-notes-d": "多级笔记本、抽屉、智能笔记本、模板和每日笔记",
+  "welcome-f-sparks": "闪念",
+  "welcome-f-sparks-d": "⌥N 随手记，自动分类，再合并成笔记",
+  "welcome-f-projects": "项目",
+  "welcome-f-projects-d": "一件事的文档、任务、文件、链接放在一起",
+  "welcome-f-links": "双向链接",
+  "welcome-f-links-d": "输入 [[ 链接其他笔记，底部看反向链接",
+  "welcome-f-search": "全局搜索",
+  "welcome-f-search-d": "⌘K 一次搜遍笔记、任务、项目和文件",
+  "welcome-f-backup": "数据是你的",
+  "welcome-f-backup-d": "一键导出 Markdown，也能从 Obsidian 导入",
+  "welcome-blank": "从空白开始",
+  "welcome-samples": "添加示例内容看看"
 }
