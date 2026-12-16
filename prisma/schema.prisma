@@ -516,3 +516,17 @@ model fonts {
 
   @@unique([name])
 }
+// The user's own note templates (built-in ones live in code).
+model noteTemplate {
+  id        Int      @id @default(autoincrement())
+  name      String   @db.VarChar(255)
+  icon      String   @default("") @db.VarChar(255)
+  title     String   @default("") @db.VarChar(500)
+  content   String   @default("") @db.Text
+  sortOrder Int      @default(0)
+  accountId Int
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  @@index([accountId])
+}

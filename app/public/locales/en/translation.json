@@ -1359,5 +1359,21 @@
   "links-back": "Backlinks {{count}}",
   "links-open": "Open this note",
   "links-create": "No such note yet — click to create it",
-  "links-backlinks-title": "Mentioned in"
+  "links-backlinks-title": "Mentioned in",
+  "templates-builtin": "Built-in",
+  "templates-mine": "Mine",
+  "templates-none": "None yet. Use “Save as template” in a note's menu",
+  "templates-manage": "Manage templates",
+  "new-from-template": "New from template",
+  "save-as-template": "Save as template",
+  "template-name": "Template name",
+  "template-saved": "Saved as a template",
+  "template-replaced": "Updated the template with that name",
+  "template-vars-hint": "Title and text may use {{date}}, {{time}}, {{weekday}} and {{week}}; they are filled in when a note is made from the template.",
+  "templates-manage-hint": "Add one with “Save as template” in any note's menu; the same name replaces it. A template named “Journal” is used for daily notes.",
+  "daily-today": "Today",
+  "journal-notebook": "Journal",
+  "daily-tasks-today": "Today's tasks",
+  "daily-tasks-day": "Tasks that day",
+  "daily-add-task": "+ Add a task for today, press Enter"
 }

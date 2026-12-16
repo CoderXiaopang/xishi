@@ -25,6 +25,7 @@ import { ColorPicker } from './NoteColor';
 import { ReminderButton } from './ReminderButton';
 import { showNoteVersions } from './NoteVersions';
 import { NoteLinks, openLinkTitle } from './NoteLinks';
+import { DailyAgenda, showSaveAsTemplate } from './Templates';
 import { linkAtOffset } from '@shared/lib/wikiLinks';
 import { showNoteProjects } from '@/components/Projects/ProjectDialogs';
 import { exportMarkdown, exportPdf } from './noteExport';
@@ -335,6 +336,7 @@ export const NotePane = observer(({ noteId, onBack, onOpenNote, className }: { n
                   if (k === 'trash') trashNote();
                   if (k === 'duplicate') duplicate();
                   if (k === 'history') openVersions();
+                  if (k === 'template') note && showSaveAsTemplate(note.title ?? '', content);
                   if (k === 'project') note && showNoteProjects(note.id!);
                   if (k === 'share') openShare();
                   if (k === 'export-md') note && exportMarkdown(note.title ?? '', content, title);
@@ -353,6 +355,9 @@ export const NotePane = observer(({ noteId, onBack, onOpenNote, className }: { n
                 </DropdownItem>
                 <DropdownItem key="project" startContent={<Icon icon="hugeicons:folder-library" width={16} />}>
                   {t('add-to-project')}
+                </DropdownItem>
+                <DropdownItem key="template" startContent={<Icon icon="mingcute:layout-3-line" width={16} />}>
+                  {t('save-as-template')}
                 </DropdownItem>
                 <DropdownItem key="history" startContent={<Icon icon="mingcute:history-line" width={16} />}>
                   {t('version-history')}
@@ -414,6 +419,7 @@ export const NotePane = observer(({ noteId, onBack, onOpenNote, className }: { n
                   </span>
                 </div>
                 <TagBar tags={tags} onAdd={(n) => addTags([n])} onRemove={(n) => setContent(removeTag(content, n))} />
+                {(note as any).metadata?.xishiDaily && <DailyAgenda date={(note as any).metadata.xishiDaily} />}
               </div>
               <div
                 ref={bodyRef}

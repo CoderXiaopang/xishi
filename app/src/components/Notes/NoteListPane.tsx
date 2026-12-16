@@ -13,6 +13,7 @@ import { showMoveToNotebookDialog } from '@/components/Notebook/NotebookDialogs'
 import { ColorDot } from './NoteColor';
 import { BulkBar } from './BulkBar';
 import { showSmartNotebookDialog } from '@/components/Notebook/SmartNotebooks';
+import { NewNoteButtons } from './Templates';
 
 export function formatListTime(d: Date | string) {
   const t = dayjs(d);
@@ -206,11 +207,7 @@ export const NoteListPane = observer(({ onOpen, onOpenNotebook, className }: { o
                 <Icon icon="mingcute:checkbox-line" width={17} className={ws.selecting ? 'text-gold' : 'text-muted2'} />
               </Button>
             </Tooltip>
-            <Tooltip content={t('new-note')}>
-              <Button isIconOnly size="sm" variant="light" onPress={create}>
-                <Icon icon="mingcute:add-line" width={18} className="text-muted2" />
-              </Button>
-            </Tooltip>
+            <NewNoteButtons onBlank={create} onOpen={onOpen} />
           </div>
         </div>
         <Input

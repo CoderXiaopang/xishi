@@ -1359,5 +1359,21 @@
   "links-back": "反向链接 {{count}}",
   "links-open": "打开这篇笔记",
   "links-create": "还没有这篇笔记，点击新建",
-  "links-backlinks-title": "提到这篇笔记的地方"
+  "links-backlinks-title": "提到这篇笔记的地方",
+  "templates-builtin": "内置模板",
+  "templates-mine": "我的模板",
+  "templates-none": "还没有。在笔记菜单里「存为模板」",
+  "templates-manage": "管理模板",
+  "new-from-template": "用模板新建",
+  "save-as-template": "存为模板",
+  "template-name": "模板名称",
+  "template-saved": "已存为模板",
+  "template-replaced": "已更新同名模板",
+  "template-vars-hint": "标题和正文里可以写 {{date}}、{{time}}、{{weekday}}、{{week}}，用模板新建时会换成当时的日期和时间。",
+  "templates-manage-hint": "在任意笔记的菜单里选「存为模板」就能添加；同名会覆盖。名为「日记」的模板会用作每日笔记。",
+  "daily-today": "今天",
+  "journal-notebook": "日记",
+  "daily-tasks-today": "今天的任务",
+  "daily-tasks-day": "这一天的任务",
+  "daily-add-task": "＋ 添加今天的任务，回车保存"
 }

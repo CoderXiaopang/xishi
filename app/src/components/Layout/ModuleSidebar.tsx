@@ -9,6 +9,7 @@ import { BlinkoStore } from '@/store/blinkoStore';
 import { eventBus } from '@/lib/event';
 import { NotebookPanel } from '../Notebook/NotebookPanel';
 import { SmartNotebookPanel } from '../Notebook/SmartNotebooks';
+import { openDailyNote } from '../Notes/Templates';
 import { TagListPanel } from '../Common/TagListPanel';
 import { AppModule } from './AppRail';
 import { KIND_META, SPARK_KINDS } from '../Sparks/kinds';
@@ -89,6 +90,7 @@ export const ModuleSidebar = observer(({ module }: { module: AppModule }) => {
         {module === 'notes' && (
           <>
             <div className="mt-2 flex flex-col gap-0.5">
+              <NavRow icon="mingcute:sun-line" label={t('daily-today')} active={false} onClick={() => openDailyNote((id) => navigate(`/notes?id=${id}`))} />
               <NavRow icon="hugeicons:note-01" label={t('all-notes')} active={notesActive('all')} onClick={() => navigate('/notes')} />
               <NavRow icon="mingcute:star-line" label={t('favorites')} active={notesActive('starred')} onClick={() => navigate('/notes?view=starred')} />
               <NavRow icon="hugeicons:clock-01" label={t('recent')} active={notesActive('recent')} onClick={() => navigate('/notes?view=recent')} />
