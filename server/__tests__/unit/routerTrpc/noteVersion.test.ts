@@ -69,3 +69,15 @@ describe('note versions', () => {
     expect(upsert).not.toHaveBeenCalled();
   });
 });
+
+describe('snapshot', () => {
+  test('keeps the current text once; the same text is not saved twice', async () => {
+    notes.findFirst.mockImplementation(() => Promise.resolve({ id: 5, content: 'now', title: 't' }));
+    noteHistory.findFirst.mockImplementationOnce(() => Promise.resolve({ version: 2, content: 'older' }));
+    expect(await call('snapshot', { noteId: 5 })).toEqual({ version: 3 });
+    expect(noteHistory.create.mock.calls[0]![0].data).toMatchObject({ content: 'now', version: 3 });
+    noteHistory.findFirst.mockImplementationOnce(() => Promise.resolve({ version: 3, content: 'now' }));
+    expect(await call('snapshot', { noteId: 5 })).toEqual({ version: 3 });
+    expect(noteHistory.create).toHaveBeenCalledTimes(1);
+  });
+});

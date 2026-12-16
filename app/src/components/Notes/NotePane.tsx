@@ -453,7 +453,7 @@ export const NotePane = observer(({ noteId, onBack, onOpenNote, className }: { n
           )}
         </div>
       </div>
-      {note && aiOpen && <NoteAiPanel content={content} onClose={() => setAiOpen(false)} onAddTags={addTags} />}
+      {note && aiOpen && <NoteAiPanel noteId={note.id!} content={content} onClose={() => setAiOpen(false)} onAddTags={addTags} />}
     </div>
   );
 });

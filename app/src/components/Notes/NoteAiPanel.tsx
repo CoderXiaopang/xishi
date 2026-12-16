@@ -6,6 +6,7 @@ import { Icon } from '@/components/Common/Iconify/icons';
 import { MarkdownRender } from '@/components/Common/MarkdownRender';
 import { streamApi } from '@/lib/trpc';
 import { eventBus } from '@/lib/event';
+import { RewriteSection } from './AiRewrite';
 
 type Turn = { role: 'user' | 'ai'; text: string; label?: string };
 
@@ -19,7 +20,7 @@ const QUICK_ACTIONS: { key: string; icon: string; prompt: (lang: string) => stri
 ];
 
 /** Right-hand AI panel for the open note: one-click actions and free questions, with the note as context. */
-export const NoteAiPanel = observer(({ content, onClose, onAddTags }: { content: string; onClose: () => void; onAddTags: (tags: string[]) => void }) => {
+export const NoteAiPanel = observer(({ noteId, content, onClose, onAddTags }: { noteId: number; content: string; onClose: () => void; onAddTags: (tags: string[]) => void }) => {
   const { t, i18n } = useTranslation();
   const [turns, setTurns] = useState<Turn[]>([]);
   const [question, setQuestion] = useState('');
@@ -83,6 +84,8 @@ export const NoteAiPanel = observer(({ content, onClose, onAddTags }: { content:
           <Icon icon="mingcute:close-line" width={16} />
         </button>
       </div>
+
+      <RewriteSection noteId={noteId} content={content} />
 
       <div ref={scroller} className="flex-1 min-h-0 overflow-y-auto px-4 py-3">
         <div className="grid grid-cols-2 gap-2">

@@ -40,3 +40,33 @@ export function diffStats(lines: DiffLine[]) {
   for (const l of lines) if (l.op === 'add') added++; else if (l.op === 'del') removed++;
   return { added, removed };
 }
+
+/** A diff cut into pieces: unchanged runs, and changes that can each be taken or left. */
+export type DiffSegment = { kind: 'same'; lines: string[] } | { kind: 'change'; id: number; old: string[]; next: string[] };
+
+export function diffSegments(oldText: string, newText: string): DiffSegment[] {
+  const segs: DiffSegment[] = [];
+  let id = 0;
+  for (const l of lineDiff(oldText, newText)) {
+    const last = segs[segs.length - 1];
+    if (l.op === 'same') {
+      if (last?.kind === 'same') last.lines.push(l.text);
+      else segs.push({ kind: 'same', lines: [l.text] });
+    } else {
+      let cur = last?.kind === 'change' ? last : null;
+      if (!cur) segs.push((cur = { kind: 'change', id: id++, old: [], next: [] }));
+      (l.op === 'del' ? cur.old : cur.next).push(l.text);
+    }
+  }
+  return segs;
+}
+
+/** The text with the changes whose ids are in `taken` applied, the rest left as they were. */
+export function applySegments(segs: DiffSegment[], taken: Set<number>) {
+  const out: string[] = [];
+  for (const s of segs) {
+    if (s.kind === 'same') out.push(...s.lines);
+    else out.push(...(taken.has(s.id) ? s.next : s.old));
+  }
+  return out.join('\n');
+}

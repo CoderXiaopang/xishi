@@ -62,3 +62,19 @@ describe('fileKind', () => {
     expect(fileExt('.env')).toBe('');
   });
 });
+
+import { applySegments, diffSegments } from '@shared/lib/lineDiff';
+
+describe('rewrite changes', () => {
+  const before = '标题\n第一段，有错别子。\n不变的一行\n第三段太长了，需要精简一下才好读。';
+  const after = '标题\n第一段，有错别字。\n不变的一行\n第三段精简后更好读。\n新加的结尾';
+  test('changes are grouped and can be taken one by one', () => {
+    const segs = diffSegments(before, after);
+    const changes = segs.filter((s) => s.kind === 'change');
+    expect(changes).toHaveLength(2);
+    const all = new Set(changes.map((c: any) => c.id));
+    expect(applySegments(segs, all)).toBe(after);
+    expect(applySegments(segs, new Set())).toBe(before);
+    expect(applySegments(segs, new Set([0]))).toBe('标题\n第一段，有错别字。\n不变的一行\n第三段太长了，需要精简一下才好读。');
+  });
+});

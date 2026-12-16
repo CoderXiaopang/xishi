@@ -36,6 +36,31 @@ export const noteVersionRouter = router({
       }));
     }),
 
+  /** Keep what the note says now as a version (before a big change such as an AI rewrite). */
+  snapshot: authProcedure
+    .use(demoAuthMiddleware)
+    .meta({ openapi: { method: 'POST', path: '/v1/note-versions/snapshot', summary: 'Save the current text of a note as a version', protect: true, tags: ['Note'] } })
+    .input(z.object({ noteId: z.number().int() }))
+    .output(z.object({ version: z.number().int() }))
+    .mutation(async ({ input, ctx }) => {
+      const accountId = Number(ctx.id);
+      const note = await prisma.notes.findFirst({
+        where: { id: input.noteId, accountId },
+        select: { id: true, content: true, title: true, type: true, isArchived: true, isTop: true, isShare: true, isRecycle: true },
+      });
+      if (!note) throw new Error('Note not found');
+      const latest = await prisma.noteHistory.findFirst({ where: { noteId: note.id }, orderBy: { version: 'desc' }, select: { version: true, content: true } });
+      if (latest && latest.content === note.content) return { version: latest.version };
+      const version = (latest?.version ?? 0) + 1;
+      await prisma.noteHistory.create({
+        data: {
+          noteId: note.id, content: note.content, version, accountId,
+          metadata: { type: note.type, isArchived: note.isArchived, isTop: note.isTop, isShare: note.isShare, isRecycle: note.isRecycle, title: note.title ?? '' },
+        },
+      });
+      return { version };
+    }),
+
   /**
    * Put a saved version back. What the note says now is kept as a new version
    * first, so a restore can itself be undone.
