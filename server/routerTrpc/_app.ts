@@ -33,6 +33,7 @@ import { reminderRouter } from './reminder';
 import { noteVersionRouter } from './noteVersion';
 import { projectRouter } from './project';
 import { backupRouter } from './backup';
+import { linksRouter } from './links';
 export const appRouter = router({
   ai: aiRouter,
   notes: noteRouter,
@@ -62,6 +63,7 @@ export const appRouter = router({
   noteVersions: noteVersionRouter,
   projects: projectRouter,
   backup: backupRouter,
+  links: linksRouter,
 });
 
 export const createCaller = t.createCallerFactory(appRouter);

@@ -1354,5 +1354,10 @@
   "backup-pick-zip": "Choose a .zip or .md file",
   "backup-result-backup": "Last restore: {{notes}} notes, {{notebooks}} notebooks, {{files}} files, {{tasks}} tasks, {{projects}} projects",
   "backup-result-markdown": "Last import: {{notes}} notes, {{notebooks}} notebooks, {{files}} files",
-  "backup-skipped": "{{count}} files could not be imported (too large or missing)"
+  "backup-skipped": "{{count}} files could not be imported (too large or missing)",
+  "links-out": "Links {{count}}",
+  "links-back": "Backlinks {{count}}",
+  "links-open": "Open this note",
+  "links-create": "No such note yet — click to create it",
+  "links-backlinks-title": "Mentioned in"
 }

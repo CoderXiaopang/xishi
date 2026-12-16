@@ -24,6 +24,8 @@ import { TitleInput } from './TitleInput';
 import { ColorPicker } from './NoteColor';
 import { ReminderButton } from './ReminderButton';
 import { showNoteVersions } from './NoteVersions';
+import { NoteLinks, openLinkTitle } from './NoteLinks';
+import { linkAtOffset } from '@shared/lib/wikiLinks';
 import { showNoteProjects } from '@/components/Projects/ProjectDialogs';
 import { exportMarkdown, exportPdf } from './noteExport';
 import { BlinkoShareDialog } from '@/components/BlinkoShareDialog';
@@ -413,9 +415,25 @@ export const NotePane = observer(({ noteId, onBack, onOpenNote, className }: { n
                 </div>
                 <TagBar tags={tags} onAdd={(n) => addTags([n])} onRemove={(n) => setContent(removeTag(content, n))} />
               </div>
-              <div ref={bodyRef} className="flex-1 min-h-0 mx-auto w-full max-w-[860px] px-2 md:px-8 xishi-doc-editor">
+              <div
+                ref={bodyRef}
+                className="flex-1 min-h-0 mx-auto w-full max-w-[860px] px-2 md:px-8 xishi-doc-editor"
+                onClickCapture={(e) => {
+                  // Cmd/Ctrl+click on a [[link]] opens that note
+                  if (!(e.metaKey || e.ctrlKey)) return;
+                  const pos = (document as any).caretRangeFromPoint?.(e.clientX, e.clientY) as Range | undefined;
+                  const node = pos?.startContainer;
+                  if (!node || node.nodeType !== Node.TEXT_NODE) return;
+                  const link = linkAtOffset(node.textContent ?? '', pos!.startOffset);
+                  if (!link) return;
+                  e.preventDefault();
+                  e.stopPropagation();
+                  openLinkTitle(link.target, (id) => onOpenNote?.(id));
+                }}
+              >
                 <BlinkoEditor key={`ws-editor-${note.id}-${ws.openNoteVersion}`} mode="edit" withoutOutline showTopToolbar autoSave onSended={() => ws.load(true)} />
               </div>
+              <NoteLinks noteId={note.id!} onOpen={(id) => onOpenNote?.(id)} />
             </div>
           ) : null}
           {note && !aiOpen && (

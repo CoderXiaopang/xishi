@@ -1,5 +1,8 @@
 import { BlinkoStore } from "@/store/blinkoStore"
 import { RootStore } from "@/store/root"
+import { LinkStore } from "@/store/linkStore"
+
+const escapeHtml = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!))
 
 export const Extend: IHintExtend[] = [{
   key: '#',
@@ -13,6 +16,17 @@ export const Extend: IHintExtend[] = [{
         value:`#${i}&nbsp;`
       }
     }) ?? []
+  }
+}, {
+  // [[ links to another note by its title (type a space before [[ in running text)
+  key: '[[',
+  async hint(value: string) {
+    const links = RootStore.Get(LinkStore)
+    await links.ensure()
+    return links.search(value.replace(/^\[\[/, '').replace(/\]+$/, '')).map((n) => ({
+      html: `<span class="blinko-tag-hint">↗ ${escapeHtml(n.title)}</span>`,
+      value: `[[${escapeHtml(n.title)}]]&nbsp;`,
+    }))
   }
 }]
 

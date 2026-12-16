@@ -1354,5 +1354,10 @@
   "backup-pick-zip": "请选择 .zip 或 .md 文件",
   "backup-result-backup": "上次恢复：{{notes}} 篇笔记、{{notebooks}} 个笔记本、{{files}} 个附件、{{tasks}} 个任务、{{projects}} 个项目",
   "backup-result-markdown": "上次导入：{{notes}} 篇笔记、{{notebooks}} 个笔记本、{{files}} 个附件",
-  "backup-skipped": "有 {{count}} 个文件没能导入（太大或找不到）"
+  "backup-skipped": "有 {{count}} 个文件没能导入（太大或找不到）",
+  "links-out": "链接 {{count}}",
+  "links-back": "反向链接 {{count}}",
+  "links-open": "打开这篇笔记",
+  "links-create": "还没有这篇笔记，点击新建",
+  "links-backlinks-title": "提到这篇笔记的地方"
 }
