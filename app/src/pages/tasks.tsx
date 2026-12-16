@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { observer } from 'mobx-react-lite';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router-dom';
 import { Button, Input, Tab, Tabs, Tooltip } from '@heroui/react';
 import { RootStore } from '@/store';
 import { TodoStore, TodoView } from '@/store/todoStore';
@@ -21,10 +22,19 @@ const Page = observer(() => {
   const [quick, setQuick] = useState('');
   const view = (store.view.value ?? 'list') as TodoView;
 
+  // ?id= (from the search palette) opens that task
+  const [params, setParams] = useSearchParams();
   useEffect(() => {
-    store.load();
+    store.load().then(() => {
+      const id = Number(params.get('id'));
+      const item = id ? store.items.find((x) => x.id === id) : null;
+      if (item) {
+        showTaskEditor(item);
+        setParams({}, { replace: true });
+      }
+    });
     notebooks.refresh();
-  }, []);
+  }, [params.get('id')]);
 
   const [parsing, setParsing] = useState(false);
   const submitWithAI = async () => {

@@ -1375,5 +1375,16 @@
   "journal-notebook": "Journal",
   "daily-tasks-today": "Today's tasks",
   "daily-tasks-day": "Tasks that day",
-  "daily-add-task": "+ Add a task for today, press Enter"
+  "daily-add-task": "+ Add a task for today, press Enter",
+  "search-placeholder": "Search notes, sparks, tasks, projects, files…",
+  "search-hint": "Type words separated by spaces (all must match); quote a phrase to find it as is",
+  "search-kind-note": "Note",
+  "search-kind-spark": "Spark",
+  "search-kind-task": "Task",
+  "search-kind-project": "Project",
+  "search-kind-file": "File",
+  "search-kind-notebook": "Notebook",
+  "search-key-move": "move",
+  "search-key-open": "open",
+  "search-key-filter": "filter"
 }

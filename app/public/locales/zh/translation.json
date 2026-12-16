@@ -1375,5 +1375,16 @@
   "journal-notebook": "日记",
   "daily-tasks-today": "今天的任务",
   "daily-tasks-day": "这一天的任务",
-  "daily-add-task": "＋ 添加今天的任务，回车保存"
+  "daily-add-task": "＋ 添加今天的任务，回车保存",
+  "search-placeholder": "搜索笔记、闪念、任务、项目、文件…",
+  "search-hint": "输入关键词，多个词用空格分开（都要命中）；用引号搜完整短语",
+  "search-kind-note": "笔记",
+  "search-kind-spark": "闪念",
+  "search-kind-task": "任务",
+  "search-kind-project": "项目",
+  "search-kind-file": "文件",
+  "search-kind-notebook": "笔记本",
+  "search-key-move": "选择",
+  "search-key-open": "打开",
+  "search-key-filter": "切换类型"
 }

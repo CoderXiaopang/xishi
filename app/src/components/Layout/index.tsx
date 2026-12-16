@@ -15,6 +15,7 @@ import { eventBus } from '@/lib/event';
 import AiWritePop from '../Common/PopoverFloat/aiWritePop';
 import { Sidebar } from './Sidebar';
 import { ReminderWatcher } from '@/components/Notes/ReminderWatcher';
+import { SearchPalette } from '@/components/Search/SearchPalette';
 import { AppRail, moduleOf } from './AppRail';
 import { ModuleSidebar, hasModuleSidebar } from './ModuleSidebar';
 import { MobileNavBar } from './MobileNavBar';
@@ -92,6 +93,7 @@ export const CommonLayout = observer(({ children, header }: { children?: React.R
     <div className={`flex w-full h-mobile-full overflow-x-hidden`} id="outer-container">
       <AiWritePop />
       <ReminderWatcher />
+      <SearchPalette />
 
       <Menu style={{
         bmMenuWrap: {

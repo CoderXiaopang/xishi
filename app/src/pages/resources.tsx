@@ -131,8 +131,9 @@ const AttachmentCenter = observer(({ onFolders }: { onFolders: () => void }) => 
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
   const kind = (params.get('kind') as Kind) || 'all';
-  const [search, setSearch] = useState('');
-  const [query, setQuery] = useState('');
+  // ?q= comes from the search palette
+  const [search, setSearch] = useState(params.get('q') ?? '');
+  const [query, setQuery] = useState(params.get('q') ?? '');
   const [data, setData] = useState<Result | null>(null);
   const [page, setPage] = useState(1);
   const [loadingMore, setLoadingMore] = useState(false);
