@@ -11,6 +11,7 @@ import { UserSetting } from '@/components/BlinkoSettings/UserSetting';
 import { AboutSetting } from '@/components/BlinkoSettings/AboutSetting';
 import { StorageSetting } from '@/components/BlinkoSettings/StorageSetting';
 import { ExportSetting } from '@/components/BlinkoSettings/ExportSetting';
+import { BackupSetting } from '@/components/BlinkoSettings/BackupSetting';
 import { MusicSetting } from '@/components/BlinkoSettings/MusicSetting';
 import { SSOSetting } from '@/components/BlinkoSettings/SSOSetting';
 import { HttpProxySetting } from '@/components/BlinkoSettings/HttpProxySetting';
@@ -106,6 +107,14 @@ export const allSettings: SettingItem[] = [
     component: <MusicSetting />,
     requireAdmin: true,
     keywords: ['music', '音乐设置'],
+  },
+  {
+    key: 'backup',
+    title: ('backup-and-data'),
+    icon: 'mingcute:safe-box-line',
+    component: <BackupSetting />,
+    requireAdmin: false,
+    keywords: ['backup', 'export', 'import', 'obsidian', 'markdown', '备份', '导出', '导入', '恢复'],
   },
   {
     key: 'import',

@@ -1340,5 +1340,19 @@
   "add-to-project": "Add to project…",
   "no-project": "No project",
   "search-notes": "Search notes",
-  "toggle-done": "Done / not done"
+  "toggle-done": "Done / not done",
+  "backup-and-data": "Backup & data",
+  "backup-export": "Full backup",
+  "backup-export-tip": "All notes (Markdown, folders are notebooks), attachments, tasks, projects, drawers and smart notebooks in one zip. Opens in Obsidian as is, and can be imported here to restore.",
+  "backup-export-button": "Download backup",
+  "backup-exported": "Exported {{notes}} notes and {{files}} attachments",
+  "backup-import": "Import",
+  "backup-import-tip": "Accepts a Xishi backup zip (restores notebooks, projects, tasks…), a zip of a Markdown folder such as an Obsidian vault (folders become notebooks; images and files come along), or a single .md file. Imports only add; existing notes are not changed.",
+  "backup-import-button": "Choose a file",
+  "backup-importing": "Importing…",
+  "backup-imported": "Imported {{count}} notes",
+  "backup-pick-zip": "Choose a .zip or .md file",
+  "backup-result-backup": "Last restore: {{notes}} notes, {{notebooks}} notebooks, {{files}} files, {{tasks}} tasks, {{projects}} projects",
+  "backup-result-markdown": "Last import: {{notes}} notes, {{notebooks}} notebooks, {{files}} files",
+  "backup-skipped": "{{count}} files could not be imported (too large or missing)"
 }

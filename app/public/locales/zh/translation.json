@@ -1340,5 +1340,19 @@
   "add-to-project": "加入项目…",
   "no-project": "不属于项目",
   "search-notes": "搜索笔记",
-  "toggle-done": "完成 / 未完成"
+  "toggle-done": "完成 / 未完成",
+  "backup-and-data": "数据与备份",
+  "backup-export": "完整备份",
+  "backup-export-tip": "把所有笔记（Markdown，文件夹就是笔记本）、附件、任务、项目、抽屉和智能笔记本打成一个 zip。可以直接用 Obsidian 打开，也能在这里导入恢复。",
+  "backup-export-button": "下载备份",
+  "backup-exported": "已导出 {{notes}} 篇笔记、{{files}} 个附件",
+  "backup-import": "导入",
+  "backup-import-tip": "支持：夕拾备份 zip（恢复笔记本、项目、任务等）、Markdown 文件夹的 zip（如 Obsidian 仓库，文件夹会变成笔记本，图片和附件会一起导入）、单个 .md 文件。导入的内容都是新增，不会改动已有笔记。",
+  "backup-import-button": "选择文件导入",
+  "backup-importing": "正在导入…",
+  "backup-imported": "已导入 {{count}} 篇笔记",
+  "backup-pick-zip": "请选择 .zip 或 .md 文件",
+  "backup-result-backup": "上次恢复：{{notes}} 篇笔记、{{notebooks}} 个笔记本、{{files}} 个附件、{{tasks}} 个任务、{{projects}} 个项目",
+  "backup-result-markdown": "上次导入：{{notes}} 篇笔记、{{notebooks}} 个笔记本、{{files}} 个附件",
+  "backup-skipped": "有 {{count}} 个文件没能导入（太大或找不到）"
 }
