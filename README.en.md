@@ -28,6 +28,9 @@ Xishi is a notes app you host yourself. Notes, quick thoughts, to-dos, reports a
 - Titles, stars, pins, colour labels, duplicate, and bulk actions (move, tag, delete…)
 - Markdown editing, with `#tags` written inline
 - **Version history**: what a note said before each stretch of editing is kept; see what changed and restore any version (what you restore over is kept too)
+- **Linked notes**: type a space and `[[` to link another note (the same syntax as Obsidian); under each note, see what it links to and what mentions it; ⌘/Ctrl+click opens a link
+- **Templates and daily notes**: built-in meeting notes, weekly plan, reading notes and journal templates, plus any note saved as a template; "Today" in the sidebar opens today's note, with that day's tasks to tick off
+- **AI rewrite**: polish, shorten, expand, change the tone, fix typos or follow your own instruction; each change is listed so you keep only the ones you want, and the previous text goes to version history
 - Share a public link; export Markdown or PDF
 
 ![The Reminders view in the light theme](docs/screenshots/notes-light.jpg)
@@ -62,6 +65,9 @@ Xishi is a notes app you host yourself. Notes, quick thoughts, to-dos, reports a
 - Every attachment in one place, filtered by images, documents, media or other files, with previews and a link back to its note
 
 **Also**
+- **Search everything**: `⌘K` (Ctrl+K) searches notes, sparks, tasks, projects, files and notebooks at once, highlights matches and filters by type
+- **Backup & data**: export everything in one go (Markdown files, folders as notebooks, opens in Obsidian, plus a manifest for restoring); import a Xishi backup or a Markdown folder such as an Obsidian vault
+- New accounts get a short welcome, with sample content in one click
 - Global quick capture: `⌥N` (`Alt+N` on Windows/Linux)
 - Module shortcuts: `⌘⇧1` and up switch between notes, to-dos, projects, reports, attachments, sparks, AI and analytics
 - RAG-based AI chat and natural-language search, with OpenAI, Anthropic, Google, Ollama and other providers
