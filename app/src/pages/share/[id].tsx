@@ -36,7 +36,8 @@ const Page: React.FC = observer(() => {
             setHasPassword(true);
             return null;
           }
-          return notes.data;
+          // keep the note's own title: the card below fills `title` from the first line when empty
+          return notes.data ? { ...notes.data, xishiTitle: notes.data.title ?? '' } : null;
         } catch (e) {
           setError(true);
           return null;
@@ -116,6 +117,10 @@ const Page: React.FC = observer(() => {
       <div className='p-4 h-[100vh] w-full flex justify-center items-center'>
         {store.shareNote?.value && (
           <div className="glass-effect max-h-[90vh] overflow-y-scroll w-[95%] md:min-w-[30%] md:max-w-[50%] rounded-xl shadow-[1px_0_25px_11px_rgba(98,0,114,0.17)]">
+            {/* a note's own title, which the card itself does not show */}
+            {store.shareNote.value.xishiTitle ? (
+              <h1 className="px-5 pt-5 text-[22px] font-bold leading-snug text-foreground">{store.shareNote.value.xishiTitle}</h1>
+            ) : null}
             <BlinkoCard blinkoItem={store.shareNote?.value} isShareMode glassEffect defaultExpanded={true} />
           </div>
         )}

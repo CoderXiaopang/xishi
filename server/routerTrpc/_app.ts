@@ -30,6 +30,7 @@ import { sparkRouter } from './spark';
 import { shelfRouter } from './shelf';
 import { smartNotebookRouter } from './smartNotebook';
 import { reminderRouter } from './reminder';
+import { noteVersionRouter } from './noteVersion';
 export const appRouter = router({
   ai: aiRouter,
   notes: noteRouter,
@@ -56,6 +57,7 @@ export const appRouter = router({
   shelves: shelfRouter,
   smartNotebooks: smartNotebookRouter,
   reminders: reminderRouter,
+  noteVersions: noteVersionRouter,
 });
 
 export const createCaller = t.createCallerFactory(appRouter);

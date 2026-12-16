@@ -23,6 +23,10 @@ import { TagBar } from './TagBar';
 import { TitleInput } from './TitleInput';
 import { ColorPicker } from './NoteColor';
 import { ReminderButton } from './ReminderButton';
+import { showNoteVersions } from './NoteVersions';
+import { exportMarkdown, exportPdf } from './noteExport';
+import { BlinkoShareDialog } from '@/components/BlinkoShareDialog';
+import { DialogStore } from '@/store/module/Dialog';
 
 const AUTOSAVE_MS = 1200;
 const VIEW_MODE_KEY = 'blinko-editor-view-mode';
@@ -192,6 +196,39 @@ export const NotePane = observer(({ noteId, onBack, onOpenNote, className }: { n
       ws.load(true);
     });
 
+  const openVersions = () => {
+    if (!note) return;
+    const id = note.id!;
+    showNoteVersions({
+      noteId: id,
+      current: content,
+      currentTitle: note.title ?? '',
+      onRestored: () => {
+        ws.reloadOpenNote();
+        ws.load(true);
+      },
+    });
+  };
+
+  const openShare = () => {
+    if (!note) return;
+    RootStore.Get(DialogStore).setData({
+      isOpen: true,
+      size: 'md',
+      title: t('share'),
+      content: (
+        <BlinkoShareDialog
+          defaultSettings={{
+            shareUrl: note.shareEncryptedUrl ? `${window.location.origin}/share/${note.shareEncryptedUrl}` : undefined,
+            expiryDate: note.shareExpiryDate ?? undefined,
+            password: note.sharePassword ?? '',
+            isShare: note.isShare,
+          }}
+        />
+      ),
+    });
+  };
+
   const trashNote = () =>
     note &&
     showTipsDialog({
@@ -294,6 +331,10 @@ export const NotePane = observer(({ noteId, onBack, onOpenNote, className }: { n
                   if (k === 'move') moveNote();
                   if (k === 'trash') trashNote();
                   if (k === 'duplicate') duplicate();
+                  if (k === 'history') openVersions();
+                  if (k === 'share') openShare();
+                  if (k === 'export-md') note && exportMarkdown(note.title ?? '', content, title);
+                  if (k === 'export-pdf') note && exportPdf(note.title ?? '', content, title);
                 }}
               >
                 <DropdownItem key="color" isReadOnly className="cursor-default data-[hover=true]:bg-transparent" textValue="color">
@@ -305,6 +346,18 @@ export const NotePane = observer(({ noteId, onBack, onOpenNote, className }: { n
                 </DropdownItem>
                 <DropdownItem key="duplicate" startContent={<Icon icon="hugeicons:copy-01" width={16} />}>
                   {t('duplicate-note')}
+                </DropdownItem>
+                <DropdownItem key="history" startContent={<Icon icon="mingcute:history-line" width={16} />}>
+                  {t('version-history')}
+                </DropdownItem>
+                <DropdownItem key="share" startContent={<Icon icon="mingcute:share-forward-line" width={16} />}>
+                  {t('share')}
+                </DropdownItem>
+                <DropdownItem key="export-md" startContent={<Icon icon="mingcute:markdown-line" width={16} />}>
+                  {t('export-markdown')}
+                </DropdownItem>
+                <DropdownItem key="export-pdf" showDivider startContent={<Icon icon="mingcute:pdf-line" width={16} />}>
+                  {t('export-pdf')}
                 </DropdownItem>
                 <DropdownItem key="trash" className="text-danger" color="danger" startContent={<Icon icon="hugeicons:delete-02" width={16} />}>
                   {t('move-to-trash')}
@@ -331,7 +384,7 @@ export const NotePane = observer(({ noteId, onBack, onOpenNote, className }: { n
             <div className="flex h-full flex-col">
               <div className="mx-auto w-full max-w-[860px] px-6 md:px-12 pt-6">
                 <TitleInput
-                  key={`title-${note.id}`}
+                  key={`title-${note.id}-${loadSeq}`}
                   initial={note.title ?? ''}
                   placeholder={noteOutline(content).title || t('untitled')}
                   onSave={(v) => {

@@ -1001,6 +1001,7 @@ export const noteRouter = router({
             where: { id },
             select: {
               content: true,
+              title: true,
               accountId: true,
               type: true,
               isArchived: true,
@@ -1033,6 +1034,7 @@ export const noteRouter = router({
                   isTop: existingNote.isTop,
                   isShare: existingNote.isShare,
                   isRecycle: existingNote.isRecycle,
+                  title: existingNote.title ?? '',
                 },
               },
             });

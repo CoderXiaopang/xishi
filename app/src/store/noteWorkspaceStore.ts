@@ -91,6 +91,11 @@ export class NoteWorkspaceStore implements Store {
     }
   }
 
+  /** Make the editor load the open note again (after it was changed elsewhere, e.g. a restore). */
+  reloadOpenNote() {
+    this.openNoteVersion++;
+  }
+
   /** Set or clear the reminder of some notes. */
   async setReminder(ids: number[], remindAt: Date | null) {
     for (const id of ids) this.patchLocal(id, { remindAt });

@@ -1279,5 +1279,19 @@
   "smart-op-attachment-has": "有",
   "smart-op-attachment-none": "没有",
   "smart-op-reminder-has": "有",
-  "smart-op-reminder-none": "没有"
+  "smart-op-reminder-none": "没有",
+  "version-history": "历史版本",
+  "no-versions": "还没有历史版本",
+  "no-versions-hint": "编辑笔记时会自动保存修改前的内容，同一段连续编辑只留一个版本。",
+  "version-current": "当前内容",
+  "version-n": "版本 {{n}}",
+  "version-changes": "改动",
+  "version-content": "内容",
+  "version-since": "（到现在）",
+  "version-restore": "恢复这个版本",
+  "version-restored": "已恢复，恢复前的内容也存成了一个版本",
+  "version-same": "和当前内容一样",
+  "version-title-was": "当时的标题：",
+  "export-markdown": "导出 Markdown",
+  "export-pdf": "导出 PDF / 打印"
 }

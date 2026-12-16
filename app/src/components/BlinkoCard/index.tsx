@@ -57,7 +57,8 @@ export const BlinkoCard = observer(({ blinkoItem, account, isShareMode = false, 
   } else {
     blinkoItem.isBlog = ((blinkoItem.content?.length ?? 0) > (blinko.config.value?.textFoldLength ?? 1000)) && !pathname.includes('/share/')
   }
-  blinkoItem.title = blinkoItem.content?.split('\n').find(line => {
+  // a note's own title wins; otherwise the first line that is not just tags
+  blinkoItem.title = blinkoItem.title?.trim() || blinkoItem.content?.split('\n').find(line => {
     if (!line.trim()) return false;
     if (helper.regex.isContainHashTag.test(line)) return false;
     return true;

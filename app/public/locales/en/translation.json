@@ -1279,5 +1279,19 @@
   "smart-op-attachment-has": "has",
   "smart-op-attachment-none": "has none",
   "smart-op-reminder-has": "has",
-  "smart-op-reminder-none": "has none"
+  "smart-op-reminder-none": "has none",
+  "version-history": "Version history",
+  "no-versions": "No saved versions yet",
+  "no-versions-hint": "Editing a note saves what it said before; one version is kept per stretch of editing.",
+  "version-current": "Current",
+  "version-n": "Version {{n}}",
+  "version-changes": "Changes",
+  "version-content": "Content",
+  "version-since": "(up to now)",
+  "version-restore": "Restore this version",
+  "version-restored": "Restored. What the note said before is saved as a version too",
+  "version-same": "Same as now",
+  "version-title-was": "Title then:",
+  "export-markdown": "Export Markdown",
+  "export-pdf": "Export PDF / Print"
 }
