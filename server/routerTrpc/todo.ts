@@ -27,6 +27,12 @@ async function assertNotebookOwned(accountId: number, notebookId: number | null 
   if (!nb) throw new Error('Notebook not found');
 }
 
+async function assertProjectOwned(accountId: number, projectId: number | null | undefined) {
+  if (projectId == null) return;
+  const p = await prisma.project.findFirst({ where: { id: projectId, accountId }, select: { id: true } });
+  if (!p) throw new Error('Project not found');
+}
+
 async function assertNoteOwned(accountId: number, noteId: number | null | undefined) {
   if (noteId == null) return;
   const note = await prisma.notes.findFirst({ where: { id: noteId, accountId }, select: { id: true } });
@@ -43,6 +49,7 @@ export const todoRouter = router({
         to: z.coerce.date().optional(),
         notebookId: z.number().int().nullable().optional(),
         includeSubNotebooks: z.boolean().default(true),
+        projectId: z.number().int().nullable().optional(),
         searchText: z.string().max(200).optional(),
         limit: z.number().int().min(1).max(2000).default(1000),
       }).default({}),
@@ -59,6 +66,7 @@ export const todoRouter = router({
           : [input.notebookId];
         and.push({ notebookId: { in: ids } });
       }
+      if (input.projectId != null) and.push({ projectId: input.projectId });
       if (input.searchText?.trim()) {
         const q = input.searchText.trim();
         and.push({ OR: [{ title: { contains: q, mode: 'insensitive' } }, { description: { contains: q, mode: 'insensitive' } }] });
@@ -85,6 +93,7 @@ export const todoRouter = router({
         allDay: z.boolean().default(true),
         notebookId: z.number().int().nullable().optional(),
         noteId: z.number().int().nullable().optional(),
+        projectId: z.number().int().nullable().optional(),
       }),
     )
     .output(todoWithNotebookSchema)
@@ -92,6 +101,7 @@ export const todoRouter = router({
       const accountId = Number(ctx.id);
       await assertNotebookOwned(accountId, input.notebookId);
       await assertNoteOwned(accountId, input.noteId);
+      await assertProjectOwned(accountId, input.projectId);
       // New tasks go to the top of their column.
       const first = await prisma.todo.findFirst({
         where: { accountId, status: input.status },
@@ -120,6 +130,7 @@ export const todoRouter = router({
         allDay: z.boolean().optional(),
         notebookId: z.number().int().nullable().optional(),
         noteId: z.number().int().nullable().optional(),
+        projectId: z.number().int().nullable().optional(),
         sortOrder: z.number().int().optional(),
       }),
     )
@@ -131,6 +142,7 @@ export const todoRouter = router({
       if (!existing) throw new Error('Task not found');
       await assertNotebookOwned(accountId, rest.notebookId);
       await assertNoteOwned(accountId, rest.noteId);
+      await assertProjectOwned(accountId, rest.projectId);
       const data: Prisma.todoUncheckedUpdateInput = { ...rest };
       if (status) Object.assign(data, applyStatusChange(existing, status));
       return prisma.todo.update({ where: { id, accountId }, data, include: withNotebook });

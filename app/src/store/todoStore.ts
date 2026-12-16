@@ -31,6 +31,7 @@ export type TodoDraft = {
   dueAt?: Date | null;
   allDay?: boolean;
   notebookId?: number | null;
+  projectId?: number | null;
 };
 
 /** Buckets for the list view. */

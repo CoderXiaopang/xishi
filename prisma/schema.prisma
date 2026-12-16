@@ -113,6 +113,7 @@ model notes {
   todos             todo[]
   sparkLinksOut     sparkLink[]     @relation("SparkLinkSource")
   sparkLinksIn      sparkLink[]     @relation("SparkLinkTarget")
+  projects          projectNote[]
 
   @@index([notebookId])
   @@index([remindAt])
@@ -207,6 +208,7 @@ model todo {
   sortOrder   Int        @default(0)
   notebookId  Int?
   noteId      Int?
+  projectId   Int?
   accountId   Int
   createdAt   DateTime   @default(now()) @db.Timestamptz(6)
   updatedAt   DateTime   @updatedAt @db.Timestamptz(6)
@@ -214,10 +216,55 @@ model todo {
   account  accounts  @relation(fields: [accountId], references: [id])
   notebook notebook? @relation(fields: [notebookId], references: [id], onDelete: SetNull)
   note     notes?    @relation(fields: [noteId], references: [id], onDelete: SetNull)
+  project  project?  @relation(fields: [projectId], references: [id], onDelete: SetNull)
 
   @@index([accountId, status])
   @@index([accountId, dueAt])
   @@index([notebookId])
+  @@index([projectId])
+}
+
+// A project gathers notes (as its documents), tasks, files and links in one place.
+model project {
+  id          Int           @id @default(autoincrement())
+  name        String        @db.VarChar(255)
+  icon        String        @default("") @db.VarChar(255)
+  color       String        @default("") @db.VarChar(32)
+  description String        @default("") @db.Text
+  status      String        @default("active") @db.VarChar(16) // active | done | archived
+  dueAt       DateTime?     @db.Timestamptz(6)
+  sortOrder   Int           @default(0)
+  accountId   Int
+  createdAt   DateTime      @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime      @updatedAt @db.Timestamptz(6)
+  notes       projectNote[]
+  links       projectLink[]
+  todos       todo[]
+
+  @@index([accountId, status])
+}
+
+model projectNote {
+  projectId Int
+  noteId    Int
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  project   project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  note      notes    @relation(fields: [noteId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, noteId])
+  @@index([noteId])
+}
+
+model projectLink {
+  id        Int      @id @default(autoincrement())
+  projectId Int
+  url       String   @db.VarChar(2000)
+  title     String   @default("") @db.VarChar(500)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  project   project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
 }
 
 model comments {

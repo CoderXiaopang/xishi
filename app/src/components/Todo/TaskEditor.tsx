@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { observer } from 'mobx-react-lite';
 import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
@@ -6,6 +6,7 @@ import { Button, Input, Select, SelectItem, Switch, Textarea } from '@heroui/rea
 import { RootStore } from '@/store';
 import { DialogStore } from '@/store/module/Dialog';
 import { NotebookStore } from '@/store/notebookStore';
+import { ProjectStore } from '@/store/projectStore';
 import { PRIORITY_META, TODO_STATUSES, TodoDraft, TodoItem, TodoStatus, TodoStore } from '@/store/todoStore';
 import { showTipsDialog } from '@/components/Common/TipsDialog';
 import { Icon } from '@/components/Common/Iconify/icons';
@@ -44,6 +45,10 @@ const TaskEditorForm = observer(({ item, preset }: { item?: TodoItem; preset?: P
   const { t } = useTranslation();
   const store = RootStore.Get(TodoStore);
   const notebooks = RootStore.Get(NotebookStore);
+  const projects = RootStore.Get(ProjectStore);
+  useEffect(() => {
+    if (!projects.list.value) projects.list.call();
+  }, []);
   const [allDay, setAllDay] = useState(item?.allDay ?? preset?.allDay ?? true);
   const [form, setForm] = useState({
     title: item?.title ?? preset?.title ?? '',
@@ -53,6 +58,7 @@ const TaskEditorForm = observer(({ item, preset }: { item?: TodoItem; preset?: P
     startAt: toInput(item?.startAt ?? preset?.startAt, allDay),
     dueAt: toInput(item?.dueAt ?? preset?.dueAt, allDay),
     notebookId: item?.notebookId ?? preset?.notebookId ?? null,
+    projectId: (item as any)?.projectId ?? preset?.projectId ?? null,
   });
   const [saving, setSaving] = useState(false);
   const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
@@ -75,6 +81,7 @@ const TaskEditorForm = observer(({ item, preset }: { item?: TodoItem; preset?: P
       dueAt: fromInput(form.dueAt, allDay),
       allDay,
       notebookId: form.notebookId,
+      projectId: form.projectId,
     };
     const ok = item ? await store.update(item.id, draft) : await store.create(draft);
     setSaving(false);
@@ -126,6 +133,24 @@ const TaskEditorForm = observer(({ item, preset }: { item?: TodoItem; preset?: P
         <Input size="sm" type={dateType} label={t('start-date')} placeholder=" " value={form.startAt} onValueChange={(v) => set({ startAt: v })} />
         <Input size="sm" type={dateType} label={t('due-date')} placeholder=" " value={form.dueAt} onValueChange={(v) => set({ dueAt: v })} />
       </div>
+      <div className="grid grid-cols-2 gap-2">
+      <Select
+        label={t('projects')}
+        size="sm"
+        selectedKeys={[form.projectId == null ? 'none' : String(form.projectId)]}
+        onSelectionChange={(keys) => {
+          const k = Array.from(keys)[0];
+          set({ projectId: !k || k === 'none' ? null : Number(k) });
+        }}
+        items={[
+          { value: 'none', label: t('no-project') },
+          ...(projects.list.value ?? [])
+            .filter((p) => p.status === 'active' || p.id === form.projectId)
+            .map((p) => ({ value: String(p.id), label: `${p.icon || '📁'} ${p.name}` })),
+        ]}
+      >
+        {(o) => <SelectItem key={o.value}>{o.label}</SelectItem>}
+      </Select>
       <Select
         label={t('notebooks')}
         size="sm"
@@ -138,6 +163,7 @@ const TaskEditorForm = observer(({ item, preset }: { item?: TodoItem; preset?: P
       >
         {(o) => <SelectItem key={o.value}>{o.label}</SelectItem>}
       </Select>
+      </div>
       <Textarea label={t('task-description')} minRows={3} value={form.description} onValueChange={(v) => set({ description: v })} />
       <div className="flex justify-between gap-2">
         {item ? (

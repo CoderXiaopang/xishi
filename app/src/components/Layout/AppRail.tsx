@@ -9,13 +9,14 @@ import { QuickCaptureStore } from '@/components/QuickCapture';
 import { BlinkoNotification } from '@/components/BlinkoNotification';
 import { UserAvatarDropdown } from '@/components/Common/UserAvatarDropdown';
 
-export type AppModule = 'notes' | 'sparks' | 'tasks' | 'reports' | 'resources' | 'analytics' | 'ai' | 'other';
+export type AppModule = 'notes' | 'sparks' | 'tasks' | 'projects' | 'reports' | 'resources' | 'analytics' | 'ai' | 'other';
 
 /** Which top-level module a location belongs to. Drives the rail highlight and the module sidebar. */
 export function moduleOf(pathname: string, path: string | null): AppModule {
   if (pathname.startsWith('/notes') || pathname.startsWith('/detail')) return 'notes';
   if (pathname === '/' || pathname === '/review') return path === 'archived' || path === 'trash' || path === 'all' ? 'notes' : 'sparks';
   if (pathname.startsWith('/tasks')) return 'tasks';
+  if (pathname.startsWith('/projects')) return 'projects';
   if (pathname.startsWith('/reports')) return 'reports';
   if (pathname.startsWith('/sparks')) return 'sparks';
   if (pathname.startsWith('/resources')) return 'resources';
@@ -30,6 +31,7 @@ const mod = isMac ? '⌘⇧' : 'Ctrl+Shift+';
 export const RAIL_MODULES: { key: AppModule; href: string; icon: string; title: string }[] = [
   { key: 'notes', href: '/notes', icon: 'hugeicons:note-edit', title: 'notes' },
   { key: 'tasks', href: '/tasks', icon: 'hugeicons:task-done-02', title: 'todo' },
+  { key: 'projects', href: '/projects', icon: 'hugeicons:folder-library', title: 'projects' },
   { key: 'reports', href: '/reports', icon: 'hugeicons:file-02', title: 'report-library' },
   { key: 'resources', href: '/resources', icon: 'hugeicons:attachment-01', title: 'attachment-center' },
   { key: 'sparks', href: '/sparks', icon: 'hugeicons:bulb', title: 'blinko' },

@@ -12,7 +12,7 @@
 
 Xishi is a notes app you host yourself. Notes, quick thoughts, to-dos, reports and attachments live in one place, and all your data stays on your own server. The layout follows a desktop notes app: a module rail on the left, then a sidebar, a list and the editor.
 
-**How is it different from Blinko?** Xishi turns Blinko into a full desktop notes workspace: nested and smart notebooks, to-dos with week and day calendars, AI weekly and monthly reports with a report library, a sparks inbox that sorts itself, and an attachment centre, with Chinese as the first language. Blinko's sync, AI Q&A and multi-platform support are all kept.
+**How is it different from Blinko?** Xishi turns Blinko into a full desktop notes workspace: nested and smart notebooks, projects, to-dos with week and day calendars, AI weekly and monthly reports with a report library, a sparks inbox that sorts itself, and an attachment centre, with Chinese as the first language. Blinko's sync, AI Q&A and multi-platform support are all kept.
 
 > Screenshots show the Chinese interface; switch to English in Settings.
 
@@ -27,6 +27,8 @@ Xishi is a notes app you host yourself. Notes, quick thoughts, to-dos, reports a
 - **Reminders**: in 1 hour, tonight, tomorrow, next Monday, or a time you pick. When one is due it pops up in the app, lands in the notification centre and can show as a system notification
 - Titles, stars, pins, colour labels, duplicate, and bulk actions (move, tag, delete…)
 - Markdown editing, with `#tags` written inline
+- **Version history**: what a note said before each stretch of editing is kept; see what changed and restore any version (what you restore over is kept too)
+- Share a public link; export Markdown or PDF
 
 ![The Reminders view in the light theme](docs/screenshots/notes-light.jpg)
 
@@ -36,6 +38,13 @@ Xishi is a notes app you host yourself. Notes, quick thoughts, to-dos, reports a
 - Merge several sparks into one note, or turn one into a to-do
 
 ![Sparks inbox](docs/screenshots/sparks.jpg)
+
+**Projects**
+- Keep the notes, tasks, files and links of one piece of work together: Docs, Tasks, Files and Links tabs, with task progress
+- A note can be in several projects (note menu → Add to project…); tasks can be created right in a project
+- Mark a project done or archive it; deleting a project keeps its notes and tasks
+
+![Projects](docs/screenshots/projects.jpg)
 
 **To-dos and calendar**
 - To-do list with week and day calendar views
@@ -54,7 +63,7 @@ Xishi is a notes app you host yourself. Notes, quick thoughts, to-dos, reports a
 
 **Also**
 - Global quick capture: `⌥N` (`Alt+N` on Windows/Linux)
-- Module shortcuts: `⌘⇧1` and up switch between notes, to-dos, reports, attachments, sparks, AI and analytics
+- Module shortcuts: `⌘⇧1` and up switch between notes, to-dos, projects, reports, attachments, sparks, AI and analytics
 - RAG-based AI chat and natural-language search, with OpenAI, Anthropic, Google, Ollama and other providers
 - Chinese and English, light and dark themes, works on phones
 

@@ -43,6 +43,7 @@ const TasksPage = lazy(() => import('./pages/tasks'));
 const NotesPage = lazy(() => import('./pages/notes'));
 const ReportsPage = lazy(() => import('./pages/reports'));
 const SparksPage = lazy(() => import('./pages/sparks'));
+const ProjectsPage = lazy(() => import('./pages/projects'));
 const OAuthCallbackPage = lazy(() => import('./pages/oauth-callback'));
 const DetailPage = lazy(() => import('./pages/detail'));
 const ShareIndexPage = lazy(() => import('./pages/share'));
@@ -249,6 +250,7 @@ function AppRoutes() {
             <Route path="/notes" element={<ProtectedRoute><NotesPage /></ProtectedRoute>} />
             <Route path="/reports" element={<ProtectedRoute><ReportsPage /></ProtectedRoute>} />
             <Route path="/sparks" element={<ProtectedRoute><SparksPage /></ProtectedRoute>} />
+            <Route path="/projects" element={<ProtectedRoute><ProjectsPage /></ProtectedRoute>} />
             <Route path="/oauth-callback" element={<OAuthCallbackPage />} />
             <Route path="/detail/*" element={<ProtectedRoute><DetailPage /></ProtectedRoute>} />
             <Route path="/share" element={<ShareIndexPage />} />

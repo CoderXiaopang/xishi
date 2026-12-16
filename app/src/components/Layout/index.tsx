@@ -69,7 +69,7 @@ export const CommonLayout = observer(({ children, header }: { children?: React.R
   const currentModule = moduleOf(location.pathname, searchParams.get('path'));
   const showModuleSidebar = isPc && hasModuleSidebar(currentModule) && !base.isSidebarCollapsed;
   // The notes workspace draws its own headers, like a desktop app.
-  const bareHeader = isPc && ['/notes', '/reports', '/resources', '/sparks'].includes(location.pathname);
+  const bareHeader = isPc && ['/notes', '/reports', '/resources', '/sparks', '/projects'].includes(location.pathname);
 
   if (!isClient) return <></>;
 

@@ -24,6 +24,7 @@ import { TitleInput } from './TitleInput';
 import { ColorPicker } from './NoteColor';
 import { ReminderButton } from './ReminderButton';
 import { showNoteVersions } from './NoteVersions';
+import { showNoteProjects } from '@/components/Projects/ProjectDialogs';
 import { exportMarkdown, exportPdf } from './noteExport';
 import { BlinkoShareDialog } from '@/components/BlinkoShareDialog';
 import { DialogStore } from '@/store/module/Dialog';
@@ -332,6 +333,7 @@ export const NotePane = observer(({ noteId, onBack, onOpenNote, className }: { n
                   if (k === 'trash') trashNote();
                   if (k === 'duplicate') duplicate();
                   if (k === 'history') openVersions();
+                  if (k === 'project') note && showNoteProjects(note.id!);
                   if (k === 'share') openShare();
                   if (k === 'export-md') note && exportMarkdown(note.title ?? '', content, title);
                   if (k === 'export-pdf') note && exportPdf(note.title ?? '', content, title);
@@ -346,6 +348,9 @@ export const NotePane = observer(({ noteId, onBack, onOpenNote, className }: { n
                 </DropdownItem>
                 <DropdownItem key="duplicate" startContent={<Icon icon="hugeicons:copy-01" width={16} />}>
                   {t('duplicate-note')}
+                </DropdownItem>
+                <DropdownItem key="project" startContent={<Icon icon="hugeicons:folder-library" width={16} />}>
+                  {t('add-to-project')}
                 </DropdownItem>
                 <DropdownItem key="history" startContent={<Icon icon="mingcute:history-line" width={16} />}>
                   {t('version-history')}

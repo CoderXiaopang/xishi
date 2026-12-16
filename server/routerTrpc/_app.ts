@@ -31,6 +31,7 @@ import { shelfRouter } from './shelf';
 import { smartNotebookRouter } from './smartNotebook';
 import { reminderRouter } from './reminder';
 import { noteVersionRouter } from './noteVersion';
+import { projectRouter } from './project';
 export const appRouter = router({
   ai: aiRouter,
   notes: noteRouter,
@@ -58,6 +59,7 @@ export const appRouter = router({
   smartNotebooks: smartNotebookRouter,
   reminders: reminderRouter,
   noteVersions: noteVersionRouter,
+  projects: projectRouter,
 });
 
 export const createCaller = t.createCallerFactory(appRouter);

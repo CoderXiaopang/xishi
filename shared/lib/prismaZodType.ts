@@ -130,6 +130,7 @@ export const todoSchema = z.object({
   sortOrder: z.number().int(),
   notebookId: z.number().int().nullable(),
   noteId: z.number().int().nullable(),
+  projectId: z.number().int().nullable().optional(),
   accountId: z.number().int(),
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date(),

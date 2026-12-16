@@ -29,6 +29,11 @@ export class BaseStore implements Store {
       icon: 'solar:bill-check-linear',
     },
     {
+      title: 'projects',
+      href: '/projects',
+      icon: 'hugeicons:folder-library',
+    },
+    {
       title: 'report-library',
       href: '/reports',
       icon: 'hugeicons:file-02',
@@ -157,6 +162,8 @@ export class BaseStore implements Store {
         this.currentTitle = 'todo';
       } else if (location.pathname == '/sparks') {
         this.currentTitle = 'blinko';
+      } else if (location.pathname == '/projects') {
+        this.currentTitle = 'projects';
       } else if (location.pathname == '/reports') {
         this.currentTitle = 'report-library';
       } else if (location.pathname == '/resources') {
