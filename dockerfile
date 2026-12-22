@@ -73,13 +73,14 @@ ENV SHARP_IGNORE_GLOBAL_LIBVIPS=1
 ENV npm_config_sharp_binary_host="https://npmmirror.com/mirrors/sharp"
 ENV npm_config_sharp_libvips_binary_host="https://npmmirror.com/mirrors/sharp-libvips"
 
-RUN apk add --no-cache openssl vips-dev python3 py3-setuptools make g++ gcc libc-dev linux-headers && \
-    if [ "$USE_MIRROR" = "true" ]; then \
-        echo "Using Taobao Mirror to Install Dependencies" && \
+RUN if [ "$USE_MIRROR" = "true" ]; then \
+        echo "Using Aliyun Alpine Mirror and Taobao npm Mirror" && \
+        sed -i 's/dl-cdn.alpinelinux.org/mirrors.aliyun.com/g' /etc/apk/repositories && \
         npm config set registry https://registry.npmmirror.com; \
     else \
         echo "Using Default Mirror to Install Dependencies"; \
-    fi
+    fi && \
+    apk add --no-cache openssl vips-dev python3 py3-setuptools make g++ gcc libc-dev linux-headers
 
 # Copy Build Artifacts and Necessary Files
 COPY --from=builder /app/dist ./server
@@ -102,6 +103,11 @@ RUN if [ "$(uname -m)" = "aarch64" ] || [ "$(uname -m)" = "arm64" ]; then \
 
 # Install runtime dependencies; legacy peer deps avoids optional peer conflicts from LangChain.
 RUN echo "Installing additional dependencies..." && \
+    if [ "$USE_MIRROR" = "true" ]; then \
+        export npm_config_disturl="https://npmmirror.com/mirrors/node" && \
+        export npm_config_sqlite3_binary_host_mirror="https://npmmirror.com/mirrors/sqlite3" && \
+        export PRISMA_ENGINES_MIRROR="https://registry.npmmirror.com/-/binary/prisma"; \
+    fi && \
     npm install @node-rs/crc32 lightningcss sharp@0.34.1 prisma@5.21.1 && \
     npm install -g prisma@5.21.1 && \
     npm install sqlite3@5.1.7 && \

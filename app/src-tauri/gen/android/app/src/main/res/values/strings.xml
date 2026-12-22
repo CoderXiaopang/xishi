@@ -1,16 +1,23 @@
 <resources>
-    <string name="app_name">Blinko</string>
-    <string name="main_activity_title">Blinko</string>
-    
-    <!-- App Shortcuts -->
-    <string name="quick_note_short">Quick Note</string>
-    <string name="quick_note_long">Create Note</string>
-    <string name="quick_note_disabled">Quick Note is disabled</string>
-    
-    <string name="voice_recording_short">Voice Input</string>
-    <string name="voice_recording_long">Voice Recording</string>
-    <string name="voice_recording_disabled">Voice recording is disabled</string>
+    <string name="app_name">夕拾</string>
+    <string name="main_activity_title">夕拾</string>
 
-    <!-- Widget -->
-    <string name="widget_voice_note_description">Quick Voice Note</string>
+    <!-- App Shortcuts -->
+    <string name="quick_note_short">快速速记</string>
+    <string name="quick_note_long">新建闪念笔记</string>
+    <string name="quick_note_disabled">快速速记已禁用</string>
+
+    <string name="voice_recording_short">语音速记</string>
+    <string name="voice_recording_long">语音转文字记录</string>
+    <string name="voice_recording_disabled">语音速记已禁用</string>
+
+    <!-- Widgets -->
+    <string name="widget_voice_note_label">夕拾 · 语音速记</string>
+    <string name="widget_voice_note_description">一键录音转文字，随时记下灵感</string>
+    <string name="widget_quick_capture_label">夕拾 · 快捷速记栏</string>
+    <string name="widget_quick_capture_description">桌面快速新建闪念、语音、待办与搜索</string>
+    <string name="widget_todo_list_label">夕拾 · 待办清单</string>
+    <string name="widget_todo_list_description">在桌面查看并直接勾选完成待办任务</string>
+    <string name="widget_recent_notes_label">夕拾 · 近期闪念</string>
+    <string name="widget_recent_notes_description">在桌面回顾最近的闪念与笔记</string>
 </resources>

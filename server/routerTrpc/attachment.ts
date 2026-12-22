@@ -400,10 +400,13 @@ export const attachmentsRouter = router({
       });
     }),
 
-  /** Attachment center: every file of the user, by kind, with the note it belongs to. */
+  /** Attachment center: every file of the user, by kind/source/size, with storage breakdown and orphan cleanup. */
   center: authProcedure
     .input(z.object({
       kind: z.enum(['all', 'image', 'doc', 'media', 'other']).default('all'),
+      source: z.enum(['all', 'note', 'spark', 'orphan']).default('all'),
+      minSize: z.number().int().min(0).default(0),
+      sort: z.enum(['newest', 'largest']).default('newest'),
       search: z.string().max(200).default(''),
       page: z.number().int().min(1).default(1),
       size: z.number().int().min(1).max(200).default(60),
@@ -420,14 +423,16 @@ export const attachmentsRouter = router({
         },
         select: {
           id: true, name: true, path: true, size: true, type: true, noteId: true, createdAt: true,
-          note: { select: { id: true, title: true, content: true, isRecycle: true, notebook: { select: { name: true } } } },
+          note: { select: { id: true, type: true, title: true, content: true, isRecycle: true, notebook: { select: { name: true } } } },
         },
         orderBy: { createdAt: 'desc' },
         take: 5000,
       });
       const all = rows.map((r) => {
-        const o = r.note ? noteListOutline(r.note.title ?? '', r.note.content ?? '') : { title: '', snippet: '' };
+        const activeNote = r.note && !r.note.isRecycle ? r.note : null;
+        const o = activeNote ? noteListOutline(activeNote.title ?? '', activeNote.content ?? '') : { title: '', snippet: '' };
         const title = o.title || o.snippet.slice(0, 40);
+        const source: 'note' | 'spark' | 'orphan' = !activeNote ? 'orphan' : activeNote.type === 0 ? 'spark' : 'note';
         return {
           id: r.id,
           name: r.name,
@@ -435,19 +440,73 @@ export const attachmentsRouter = router({
           size: Number(r.size ?? 0),
           ext: fileExt(r.name || r.path),
           kind: fileKind(r.name || r.path, r.type),
-          noteId: r.note && !r.note.isRecycle ? r.noteId : null,
-          noteTitle: r.note && !r.note.isRecycle ? title : '',
-          notebook: r.note?.notebook?.name ?? null,
+          source,
+          noteId: activeNote ? r.noteId : null,
+          noteTitle: activeNote ? title : '',
+          notebook: activeNote?.notebook?.name ?? null,
           createdAt: r.createdAt,
         };
       });
       const counts: Record<string, number> = { all: all.length };
-      for (const k of FILE_KINDS) counts[k] = 0;
+      const sizeByKind: Record<string, number> = {};
+      for (const k of FILE_KINDS) {
+        counts[k] = 0;
+        sizeByKind[k] = 0;
+      }
+      const sourceCounts: Record<string, number> = { all: all.length, note: 0, spark: 0, orphan: 0 };
       let totalSize = 0;
-      for (const a of all) (counts[a.kind] = (counts[a.kind] ?? 0) + 1), (totalSize += a.size);
-      const filtered = input.kind === 'all' ? all : all.filter((a) => a.kind === input.kind);
+      let orphanSize = 0;
+      for (const a of all) {
+        counts[a.kind] = (counts[a.kind] ?? 0) + 1;
+        sizeByKind[a.kind] = (sizeByKind[a.kind] ?? 0) + a.size;
+        sourceCounts[a.source] = (sourceCounts[a.source] ?? 0) + 1;
+        totalSize += a.size;
+        if (a.source === 'orphan') orphanSize += a.size;
+      }
+      let filtered = all;
+      if (input.kind !== 'all') filtered = filtered.filter((a) => a.kind === input.kind);
+      if (input.source !== 'all') filtered = filtered.filter((a) => a.source === input.source);
+      if (input.minSize > 0) filtered = filtered.filter((a) => a.size >= input.minSize);
+      if (input.sort === 'largest') filtered = [...filtered].sort((a, b) => b.size - a.size || b.id - a.id);
       const start = (input.page - 1) * input.size;
-      return { items: filtered.slice(start, start + input.size), total: filtered.length, counts, totalSize };
+      return {
+        items: filtered.slice(start, start + input.size),
+        total: filtered.length,
+        counts,
+        sourceCounts,
+        sizeByKind,
+        totalSize,
+        orphanSize,
+      };
+    }),
+
+  /** Delete all attachments not linked to any active (non-recycled) note for this account. */
+  deleteOrphans: authProcedure
+    .input(z.void())
+    .mutation(async ({ ctx }) => {
+      const accountId = Number(ctx.id);
+      const orphans = await prisma.attachments.findMany({
+        where: {
+          accountId,
+          name: { not: '.folder' },
+          NOT: { type: 'folder' },
+          OR: [{ noteId: null }, { note: { isRecycle: true } }],
+        },
+        select: { id: true, path: true, size: true },
+        take: 1000,
+      });
+      let deleted = 0;
+      let freedBytes = 0;
+      for (const a of orphans) {
+        try {
+          await FileService.deleteFile(a.path);
+          deleted++;
+          freedBytes += Number(a.size ?? 0);
+        } catch (err) {
+          console.error(`Failed to delete orphan attachment ${a.path}:`, err);
+        }
+      }
+      return { deleted, freedBytes };
     }),
 
   delete: authProcedure

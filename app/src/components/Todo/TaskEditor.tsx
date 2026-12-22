@@ -102,82 +102,155 @@ const TaskEditorForm = observer(({ item, preset }: { item?: TodoItem; preset?: P
   const dateType = allDay ? 'date' : 'datetime-local';
 
   return (
-    <div className="flex flex-col gap-3 pb-2">
-      <Input
-        autoFocus
-        label={t('task-title')}
-        value={form.title}
-        onValueChange={(v) => set({ title: v })}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' && !e.nativeEvent.isComposing) save();
-        }}
-      />
-      <div className="grid grid-cols-2 gap-2">
-        <Select
-          label={t('status')}
-          size="sm"
-          selectedKeys={[form.status]}
-          onSelectionChange={(keys) => set({ status: (Array.from(keys)[0] as TodoStatus) ?? 'todo' })}
-        >
-          {TODO_STATUSES.map((s) => (
-            <SelectItem key={s}>{t(`status-${s}`)}</SelectItem>
-          ))}
-        </Select>
-        <PrioritySelect value={form.priority} onChange={(v) => set({ priority: v })} />
+    <div className="flex flex-col gap-4 pb-1">
+      {/* Linear / Things 3 style borderless multi-line title + description */}
+      <div className="rounded-xl border border-border/80 bg-secondbackground/60 p-3.5 focus-within:border-primary/40 transition-colors">
+        <textarea
+          autoFocus
+          rows={2}
+          value={form.title}
+          placeholder={t('task-title')}
+          onChange={(e) => set({ title: e.target.value })}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              save();
+            }
+          }}
+          className="w-full resize-none bg-transparent text-[16px] font-semibold leading-snug text-foreground outline-none placeholder:text-ignore"
+        />
+        <textarea
+          rows={3}
+          value={form.description}
+          placeholder={t('task-description') || '添加详细说明或备注…'}
+          onChange={(e) => set({ description: e.target.value })}
+          className="mt-2 w-full resize-none border-t border-border/60 bg-transparent pt-2 text-[13px] leading-relaxed text-foreground/90 outline-none placeholder:text-ignore"
+        />
       </div>
-      <div className="flex items-center justify-between">
-        <span className="text-sm text-desc">{t('all-day')}</span>
-        <Switch size="sm" isSelected={allDay} onValueChange={switchAllDay} />
+
+      {/* Compact pill selectors for Status & Priority */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="flex flex-col gap-1.5">
+          <span className="text-[11px] font-medium text-desc">{t('status')}</span>
+          <div className="grid grid-cols-3 gap-1 rounded-xl bg-muted p-1">
+            {TODO_STATUSES.map((s) => (
+              <button
+                key={s}
+                type="button"
+                onClick={() => set({ status: s })}
+                className={`rounded-lg py-1.5 text-[12px] transition-all ${
+                  form.status === s
+                    ? 'bg-card text-foreground font-medium shadow-xs'
+                    : 'text-desc hover:text-foreground'
+                }`}
+              >
+                {t(`status-${s}`)}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <span className="text-[11px] font-medium text-desc">{t('priority')}</span>
+          <div className="grid grid-cols-4 gap-1 rounded-xl bg-muted p-1">
+            {[0, 1, 2, 3].map((p) => (
+              <button
+                key={p}
+                type="button"
+                onClick={() => set({ priority: p })}
+                className={`flex items-center justify-center gap-1 rounded-lg py-1.5 text-[12px] transition-all ${
+                  form.priority === p
+                    ? 'bg-card text-foreground font-medium shadow-xs'
+                    : 'text-desc hover:text-foreground'
+                }`}
+              >
+                {p > 0 && <Icon icon={PRIORITY_META[p]!.icon} className={PRIORITY_META[p]!.color} width={13} />}
+                <span>{t(PRIORITY_META[p]!.key)}</span>
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
-      <div className="grid grid-cols-2 gap-2">
-        <Input size="sm" type={dateType} label={t('start-date')} placeholder=" " value={form.startAt} onValueChange={(v) => set({ startAt: v })} />
-        <Input size="sm" type={dateType} label={t('due-date')} placeholder=" " value={form.dueAt} onValueChange={(v) => set({ dueAt: v })} />
+
+      {/* Schedule & Organization */}
+      <div className="rounded-xl border border-border/70 bg-secondbackground/40 p-3 space-y-3">
+        <div className="flex items-center justify-between">
+          <span className="text-[12px] font-medium text-desc">{t('all-day')}</span>
+          <Switch size="sm" isSelected={allDay} onValueChange={switchAllDay} />
+        </div>
+        <div className="grid grid-cols-2 gap-2.5">
+          <Input
+            size="sm"
+            variant="bordered"
+            type={dateType}
+            label={t('start-date')}
+            placeholder=" "
+            classNames={{ inputWrapper: 'bg-card border-border/80 shadow-none' }}
+            value={form.startAt}
+            onValueChange={(v) => set({ startAt: v })}
+          />
+          <Input
+            size="sm"
+            variant="bordered"
+            type={dateType}
+            label={t('due-date')}
+            placeholder=" "
+            classNames={{ inputWrapper: 'bg-card border-border/80 shadow-none' }}
+            value={form.dueAt}
+            onValueChange={(v) => set({ dueAt: v })}
+          />
+        </div>
+        <div className="grid grid-cols-2 gap-2.5">
+          <Select
+            label={t('projects')}
+            size="sm"
+            variant="bordered"
+            classNames={{ trigger: 'bg-card border-border/80 shadow-none' }}
+            selectedKeys={[form.projectId == null ? 'none' : String(form.projectId)]}
+            onSelectionChange={(keys) => {
+              const k = Array.from(keys)[0];
+              set({ projectId: !k || k === 'none' ? null : Number(k) });
+            }}
+            items={[
+              { value: 'none', label: t('no-project') },
+              ...(projects.list.value ?? [])
+                .filter((p) => p.status === 'active' || p.id === form.projectId)
+                .map((p) => ({ value: String(p.id), label: `${p.icon || '📁'} ${p.name}` })),
+            ]}
+          >
+            {(o) => <SelectItem key={o.value}>{o.label}</SelectItem>}
+          </Select>
+          <Select
+            label={t('notebooks')}
+            size="sm"
+            variant="bordered"
+            classNames={{ trigger: 'bg-card border-border/80 shadow-none' }}
+            selectedKeys={[form.notebookId == null ? 'none' : String(form.notebookId)]}
+            onSelectionChange={(keys) => {
+              const k = Array.from(keys)[0];
+              set({ notebookId: !k || k === 'none' ? null : Number(k) });
+            }}
+            items={[{ value: 'none', label: t('no-notebook') }, ...notebooks.options.map((o) => ({ value: String(o.id), label: o.label }))]}
+          >
+            {(o) => <SelectItem key={o.value}>{o.label}</SelectItem>}
+          </Select>
+        </div>
       </div>
-      <div className="grid grid-cols-2 gap-2">
-      <Select
-        label={t('projects')}
-        size="sm"
-        selectedKeys={[form.projectId == null ? 'none' : String(form.projectId)]}
-        onSelectionChange={(keys) => {
-          const k = Array.from(keys)[0];
-          set({ projectId: !k || k === 'none' ? null : Number(k) });
-        }}
-        items={[
-          { value: 'none', label: t('no-project') },
-          ...(projects.list.value ?? [])
-            .filter((p) => p.status === 'active' || p.id === form.projectId)
-            .map((p) => ({ value: String(p.id), label: `${p.icon || '📁'} ${p.name}` })),
-        ]}
-      >
-        {(o) => <SelectItem key={o.value}>{o.label}</SelectItem>}
-      </Select>
-      <Select
-        label={t('notebooks')}
-        size="sm"
-        selectedKeys={[form.notebookId == null ? 'none' : String(form.notebookId)]}
-        onSelectionChange={(keys) => {
-          const k = Array.from(keys)[0];
-          set({ notebookId: !k || k === 'none' ? null : Number(k) });
-        }}
-        items={[{ value: 'none', label: t('no-notebook') }, ...notebooks.options.map((o) => ({ value: String(o.id), label: o.label }))]}
-      >
-        {(o) => <SelectItem key={o.value}>{o.label}</SelectItem>}
-      </Select>
-      </div>
-      <Textarea label={t('task-description')} minRows={3} value={form.description} onValueChange={(v) => set({ description: v })} />
-      <div className="flex justify-between gap-2">
+
+      {/* Footer */}
+      <div className="flex items-center justify-between border-t border-border/70 pt-3">
         {item ? (
-          <Button color="danger" variant="light" startContent={<Icon icon="hugeicons:delete-02" width={16} />} onPress={remove}>
+          <Button size="sm" color="danger" variant="light" startContent={<Icon icon="hugeicons:delete-02" width={15} />} onPress={remove}>
             {t('delete')}
           </Button>
         ) : (
-          <span />
+          <span className="text-[11px] text-ignore">⌘↩ 保存</span>
         )}
         <div className="flex gap-2">
-          <Button variant="flat" onPress={() => RootStore.Get(DialogStore).close()}>
+          <Button size="sm" variant="flat" onPress={() => RootStore.Get(DialogStore).close()}>
             {t('cancel')}
           </Button>
-          <Button color="primary" isLoading={saving} isDisabled={!form.title.trim()} onPress={save}>
+          <Button size="sm" color="primary" isLoading={saving} isDisabled={!form.title.trim()} onPress={save}>
             {t('save')}
           </Button>
         </div>

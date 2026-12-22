@@ -15,6 +15,8 @@ import { RecommandJob } from './jobs/recommandJob';
 import { AIScheduledTaskJob } from './jobs/aiScheduledTaskJob';
 import { WeeklyReportJob } from './jobs/weeklyReportJob';
 import { ReminderJob } from './jobs/reminderJob';
+import { AutoBackupJob } from './jobs/autoBackupJob';
+import { cleanupExpiredExports } from './lib/exportCleanup';
 
 // tRPC related imports
 import { createContext } from './context';
@@ -84,6 +86,7 @@ async function initializeJobs() {
     await AIScheduledTaskJob.initialize();
     await WeeklyReportJob.setup();
     await ReminderJob.setup();
+    await AutoBackupJob.setup();
     
     console.log('All scheduled jobs initialized successfully');
   } catch (error) {
@@ -313,6 +316,7 @@ async function bootstrap() {
     });
 
     // Initialize scheduled jobs
+    await cleanupExpiredExports().catch((err) => console.warn('[backup] startup cleanup failed:', err));
     await initializeJobs();
 
     // Start or update server

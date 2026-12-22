@@ -1022,8 +1022,8 @@ export const noteRouter = router({
             // instead of one per keystroke pause.
             const recentlySnapshotted =
               latestVersion?.createdAt && Date.now() - latestVersion.createdAt.getTime() < HISTORY_SNAPSHOT_INTERVAL_MS;
-            if (!recentlySnapshotted) await tx.noteHistory.create({
-              data: {
+            if (!recentlySnapshotted) await tx.noteHistory.createMany({
+              data: [{
                 noteId: id,
                 content: existingNote.content,
                 version: (latestVersion?.version || 0) + 1,
@@ -1036,7 +1036,8 @@ export const noteRouter = router({
                   isRecycle: existingNote.isRecycle,
                   title: existingNote.title ?? '',
                 },
-              },
+              }],
+              skipDuplicates: true,
             });
           }
 

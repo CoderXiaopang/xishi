@@ -5,7 +5,7 @@ import { RootStore } from '@/store';
 import { BlinkoStore } from '@/store/blinkoStore';
 
 const DEFAULT_HOTKEY_CONFIG = {
-  quickNote: 'Shift+Space',
+  quickNote: 'Alt+Shift+N',
   quickAI: 'Alt+Space',
   enabled: true,
   aiEnabled: true,

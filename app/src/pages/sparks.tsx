@@ -9,6 +9,7 @@ import { RootStore } from '@/store';
 import { ToastPlugin } from '@/store/module/Toast/Toast';
 import { BlinkoStore } from '@/store/blinkoStore';
 import { Icon } from '@/components/Common/Iconify/icons';
+import { eventBus } from '@/lib/event';
 import { MarkdownRender } from '@/components/Common/MarkdownRender';
 import { SparkCapture } from '@/components/Sparks/SparkCapture';
 import { SparkDetail, SparkItem } from '@/components/Sparks/SparkDetail';
@@ -222,14 +223,25 @@ const SparksPage = observer(() => {
   };
 
   return (
-    <div className="flex h-full min-h-0 w-full pt-14 md:pt-0">
+    <div className="flex h-full min-h-0 w-full">
       <section className={`flex min-w-0 flex-1 flex-col min-h-0 bg-list ${opened ? 'hidden md:flex' : 'flex'}`}>
-        <div className="flex items-center gap-2 border-b border-line px-5 py-3">
-          <div className="leading-tight">
-            <div className="text-[15px] font-semibold">{t(sparkFilterTitle(filter))}</div>
-            <div className="text-[11px] text-subtle">{t('spark-count', { count: total })}</div>
+        <div className="flex h-[52px] md:h-auto shrink-0 items-center gap-2 border-b border-line bg-background/90 backdrop-blur-xl px-4 md:px-5 md:py-3">
+          <div className="flex items-baseline gap-2 leading-tight">
+            <div className="text-[17px] md:text-[15px] font-semibold tracking-tight">{t(sparkFilterTitle(filter))}</div>
+            <div className="text-[12px] md:text-[11px] text-subtle">{t('spark-count', { count: total })}</div>
           </div>
           <div className="ml-auto flex items-center gap-1">
+            {/* Mobile: clean single search icon */}
+            <button
+              type="button"
+              onClick={() => eventBus.emit('open-global-search')}
+              aria-label={t('search')}
+              className="flex md:hidden h-8 w-8 items-center justify-center rounded-lg text-foreground/80 active:bg-hover"
+            >
+              <Icon icon="lets_icons:search" width={18} />
+            </button>
+
+            {/* Desktop: full inline search + multi-select */}
             <Input
               size="sm"
               placeholder={t('search-in-list')}
@@ -241,7 +253,7 @@ const SparksPage = observer(() => {
               }}
               isClearable
               onClear={() => (setSearch(''), setQuery(''))}
-              className="w-[180px]"
+              className="hidden md:flex w-[180px]"
               classNames={{ inputWrapper: 'h-8 min-h-8 bg-surface border border-line shadow-none data-[hover=true]:bg-surface group-data-[focus=true]:border-gold/60' }}
               startContent={<Icon icon="mingcute:search-line" width={14} className="text-subtle" />}
             />
@@ -251,7 +263,7 @@ const SparksPage = observer(() => {
               </Button>
             )}
             <Tooltip content={t('multi-select')}>
-              <Button isIconOnly size="sm" variant="light" onPress={() => (setSelecting(!selecting), setChecked([]))} aria-label={t('multi-select')}>
+              <Button isIconOnly size="sm" variant="light" className="hidden md:flex" onPress={() => (setSelecting(!selecting), setChecked([]))} aria-label={t('multi-select')}>
                 <Icon icon="mingcute:checkbox-line" width={17} className={selecting ? 'text-gold' : 'text-muted2'} />
               </Button>
             </Tooltip>
@@ -265,13 +277,17 @@ const SparksPage = observer(() => {
             if (items && items.length < total && el.scrollHeight - el.scrollTop - el.clientHeight < 300) load(false);
           }}
         >
-          <div className="mx-auto flex max-w-[720px] flex-col gap-3 px-4 py-4 md:px-6">
-            <div className="flex gap-1 overflow-x-auto md:hidden">
+          <div className="mx-auto flex max-w-[720px] flex-col gap-3 px-4 py-3 md:px-6 md:py-4 pb-6">
+            <div className="flex gap-1.5 overflow-x-auto hide-scrollbar md:hidden pb-0.5">
               {(['all', 'pending', ...SPARK_KINDS, 'settled'] as Filter[]).map((f) => (
                 <button
                   key={f}
                   onClick={() => setParam('kind', f === 'all' ? null : f)}
-                  className={`shrink-0 rounded-md px-2 py-1 text-[12px] ${filter === f ? 'bg-selected font-medium' : 'text-muted2'}`}
+                  className={`shrink-0 rounded-full px-3 py-1 text-[12px] transition-colors ${
+                    filter === f
+                      ? 'bg-primary text-primary-foreground font-medium'
+                      : 'bg-surface border border-line text-muted2'
+                  }`}
                 >
                   {t(sparkFilterTitle(f))}
                 </button>

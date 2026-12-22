@@ -31,11 +31,12 @@ export class BaseStore implements Store {
     {
       title: 'projects',
       href: '/projects',
-      icon: 'hugeicons:folder-library',
+      icon: 'mingcute:folder-line',
     },
     {
       title: 'report-library',
       href: '/reports',
+      hiddenMobile: true,
       icon: 'hugeicons:file-02',
     },
     {

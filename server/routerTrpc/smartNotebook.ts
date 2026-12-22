@@ -8,8 +8,8 @@ import { collectDescendantIds } from '../lib/notebookTree';
 const nameSchema = z.string().trim().min(1).max(255);
 const smartOut = z.object({ id: z.number().int(), name: z.string(), icon: z.string(), rules: smartRulesSchema, sortOrder: z.number().int(), noteCount: z.number().int() });
 
-async function countMatches(accountId: number, rules: SmartRules) {
-  const all = await prisma.notebook.findMany({ where: { accountId }, select: { id: true, parentId: true } });
+async function countMatches(accountId: number, rules: SmartRules, allNotebooks?: { id: number; parentId: number | null }[]) {
+  const all = allNotebooks ?? (await prisma.notebook.findMany({ where: { accountId }, select: { id: true, parentId: true } }));
   const where: Prisma.notesWhereInput = {
     accountId,
     isRecycle: false,
@@ -34,14 +34,26 @@ export const smartNotebookRouter = router({
     .output(z.array(smartOut))
     .query(async ({ ctx }) => {
       const accountId = Number(ctx.id);
-      const rows = await prisma.smartNotebook.findMany({ where: { accountId }, orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }] });
-      const out = [];
-      for (const r of rows) {
-        const rules = smartRulesSchema.safeParse(r.rules);
-        if (!rules.success) continue;
-        out.push({ id: r.id, name: r.name, icon: r.icon, rules: rules.data, sortOrder: r.sortOrder, noteCount: await countMatches(accountId, rules.data) });
-      }
-      return out;
+      const [rows, allNotebooks] = await Promise.all([
+        prisma.smartNotebook.findMany({ where: { accountId }, orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }] }),
+        prisma.notebook.findMany({ where: { accountId }, select: { id: true, parentId: true } }),
+      ]);
+      const parsed = rows
+        .map((r) => {
+          const rules = smartRulesSchema.safeParse(r.rules);
+          return rules.success ? { row: r, rules: rules.data } : null;
+        })
+        .filter((x): x is NonNullable<typeof x> => x !== null);
+      return Promise.all(
+        parsed.map(async ({ row, rules }) => ({
+          id: row.id,
+          name: row.name,
+          icon: row.icon,
+          rules,
+          sortOrder: row.sortOrder,
+          noteCount: await countMatches(accountId, rules, allNotebooks),
+        })),
+      );
     }),
 
   /** How many notes some rules would match, for the editor's live preview. */

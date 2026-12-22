@@ -131,13 +131,13 @@ export default function Component() {
   };
 
   return (
-    <GradientBackground>
-      <LanguageToggle className="fixed top-3 right-3 z-50 bg-background/40 backdrop-blur" />
-      <div className="flex h-full w-screen items-center justify-center p-2 sm:p-4 lg:p-8">
-        <div className="flex w-full max-w-sm flex-col gap-4 rounded-large glass-effect px-8 pb-10 pt-6 shadow-large">
-          <p className="pb-2 text-xl font-medium flex gap-2 items-center justiy-center">
-            {t('sign-in')} <Image src={theme === 'light' ? '/logo-light-title.png' : '/logo-dark-title.png'} width={100} radius="none"></Image>
-          </p>
+    <div className="relative flex min-h-screen w-screen flex-col items-center justify-center bg-secondbackground p-5">
+      <LanguageToggle className="fixed top-4 right-4 z-50 border border-border/80 bg-card/90 backdrop-blur" />
+      <div className="flex w-full max-w-sm flex-col gap-5 rounded-2xl border border-border/80 bg-card px-7 pb-8 pt-7 shadow-[0_2px_12px_rgba(15,23,42,0.04)]">
+        <div className="flex items-center gap-2.5 pb-1">
+          <span className="text-[20px] font-semibold tracking-tight text-foreground">{t('sign-in')}</span>
+          <Image src={theme === 'dark' ? '/logo-dark-title.png' : '/logo-light-title.png'} width={92} radius="none" />
+        </div>
 
           {providers.length > 0 && (
             <>
@@ -269,7 +269,6 @@ export default function Component() {
             </div>
           )}
         </div>
-      </div>
-    </GradientBackground>
+    </div>
   );
 }

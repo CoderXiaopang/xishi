@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@heroui/react';
 import { Icon } from '@/components/Common/Iconify/icons';
 import { KIND_META, SPARK_KINDS, SparkKind } from './kinds';
+import { VoiceRecordButton } from '@/components/Common/VoiceRecordButton';
 
 const isMac = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform);
 
@@ -37,13 +38,15 @@ export const SparkCapture = ({ onSave }: { onSave: (content: string, kind?: Spar
     }
   };
 
+  const isWide = typeof window !== 'undefined' && window.innerWidth >= 768;
+
   return (
-    <div className="rounded-xl border border-line bg-surface px-4 pt-3 pb-2 shadow-sm focus-within:border-gold/60 transition-colors">
+    <div className="rounded-2xl border border-line bg-surface px-4 pt-3 pb-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] focus-within:border-primary/50 transition-colors">
       <textarea
         ref={ref}
         rows={2}
         value={text}
-        autoFocus
+        autoFocus={isWide}
         placeholder={t('spark-capture-placeholder')}
         onChange={(e) => (setText(e.target.value), grow())}
         onKeyDown={(e) => {
@@ -54,11 +57,11 @@ export const SparkCapture = ({ onSave }: { onSave: (content: string, kind?: Spar
         }}
         className="w-full resize-none bg-transparent text-[15px] leading-6 outline-none placeholder:text-subtle"
       />
-      <div className="mt-1 flex items-center gap-1">
-        <div className="flex flex-wrap items-center gap-1">
+      <div className="mt-2 flex items-center gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto hide-scrollbar pr-1">
           <button
             onClick={() => setKind(null)}
-            className={`rounded-md px-1.5 py-0.5 text-[11px] transition-colors ${kind === null ? 'bg-selected text-foreground font-medium' : 'text-subtle hover:bg-hover2'}`}
+            className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] transition-colors ${kind === null ? 'bg-selected text-foreground font-medium' : 'text-subtle hover:bg-hover2'}`}
             title={t('spark-kind-auto-desc')}
           >
             <Icon icon="mingcute:sparkles-line" width={12} className="mr-0.5 inline -mt-px" />
@@ -68,15 +71,21 @@ export const SparkCapture = ({ onSave }: { onSave: (content: string, kind?: Spar
             <button
               key={k}
               onClick={() => setKind(kind === k ? null : k)}
-              className={`rounded-md px-1.5 py-0.5 text-[11px] transition-colors ${kind === k ? `${KIND_META[k].cls} font-medium` : 'text-subtle hover:bg-hover2'}`}
+              className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] transition-colors ${kind === k ? `${KIND_META[k].cls} font-medium` : 'text-subtle hover:bg-hover2'}`}
             >
               <Icon icon={KIND_META[k].icon} width={12} className="mr-0.5 inline -mt-px" />
               {t(`spark-kind-${k}`)}
             </button>
           ))}
         </div>
-        <span className="ml-auto hidden sm:inline text-[11px] text-subtle">{isMac ? '⌘↩' : 'Ctrl+↩'}</span>
-        <Button size="sm" color="primary" className="h-7 min-w-0 px-3" isDisabled={!text.trim()} isLoading={busy} onPress={save}>
+        <span className="hidden sm:inline text-[11px] text-subtle shrink-0">{isMac ? '⌘↩' : 'Ctrl+↩'}</span>
+        <VoiceRecordButton
+          onResult={(spoken) => {
+            setText((prev) => (prev.trim() ? `${prev.trim()} ${spoken}` : spoken));
+            requestAnimationFrame(grow);
+          }}
+        />
+        <Button size="sm" color="primary" className="h-7 min-w-0 shrink-0 rounded-full px-3.5" isDisabled={!text.trim()} isLoading={busy} onPress={save}>
           {t('spark-save')}
         </Button>
       </div>

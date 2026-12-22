@@ -121,10 +121,10 @@ export const BlinkoCard = observer(({ blinkoItem, account, isShareMode = false, 
               onContextMenu={e => !isPc && e.stopPropagation()}
               shadow='none'
               className={`
-                flex flex-col p-4 ${glassEffect ? 'bg-transparent' : 'bg-background'} !transition-all group/card
-                ${isPc && !blinkoItem.isShare && !withoutHoverAnimation ? 'hover:translate-y-1' : ''}
+                flex flex-col p-4 rounded-2xl border border-border/80 ${glassEffect ? 'bg-transparent' : 'bg-card'} shadow-[0_1px_2px_rgba(15,23,42,0.03)] !transition-colors duration-150 group/card
+                ${isPc && !blinkoItem.isShare && !withoutHoverAnimation ? 'hover:border-foreground/15' : ''}
                 ${blinkoItem.isBlog ? 'cursor-pointer' : ''}
-                ${blinko.curMultiSelectIds?.includes(blinkoItem.id!) ? 'border-2 border-primary' : ''}
+                ${blinko.curMultiSelectIds?.includes(blinkoItem.id!) ? 'border-2 border-primary bg-primary/5' : ''}
                 ${className}
               `}
             >

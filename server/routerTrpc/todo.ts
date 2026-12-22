@@ -138,12 +138,17 @@ export const todoRouter = router({
     .mutation(async function ({ input, ctx }) {
       const accountId = Number(ctx.id);
       const { id, status, ...rest } = input;
-      const existing = await prisma.todo.findFirst({ where: { id, accountId }, select: { status: true, completedAt: true } });
+      const existing = await prisma.todo.findFirst({ where: { id, accountId }, select: { status: true, completedAt: true, dueAt: true } });
       if (!existing) throw new Error('Task not found');
       await assertNotebookOwned(accountId, rest.notebookId);
       await assertNoteOwned(accountId, rest.noteId);
       await assertProjectOwned(accountId, rest.projectId);
       const data: Prisma.todoUncheckedUpdateInput = { ...rest };
+      if (rest.dueAt !== undefined) {
+        const prev = existing.dueAt?.getTime() ?? null;
+        const next = rest.dueAt?.getTime() ?? null;
+        if (prev !== next) data.remindedAt = null;
+      }
       if (status) Object.assign(data, applyStatusChange(existing, status));
       return prisma.todo.update({ where: { id, accountId }, data, include: withNotebook });
     }),

@@ -9,6 +9,9 @@ import { eventBus } from '@/lib/event';
 import { readFile } from "@tauri-apps/plugin-fs";
 import { FocusEditorFixMobile } from "@/components/Common/Editor/editorUtils";
 import { ToastPlugin } from "@/store/module/Toast/Toast";
+import { UserStore } from "@/store/user";
+import { getBlinkoEndpoint } from "@/lib/blinkoEndpoint";
+import { api } from "@/lib/trpc";
 
 export const useConfigSetting = (configKey: keyof BlinkoStore['config']['value']) => {
   const blinko = RootStore.Get(BlinkoStore);
@@ -176,10 +179,58 @@ export const useIsIOS = () => {
   return isIOS;
 };
 
-// Global state for Android shortcuts handling
+// Global state for Android shortcuts & home-screen widgets
 let androidShortcutsIntervalId: NodeJS.Timeout | null = null;
+let androidWidgetSyncIntervalId: NodeJS.Timeout | null = null;
 let isProcessingSharedData = false;
 let isInitialized = false;
+
+const navigateSpa = (path: string) => {
+  if (window.location.pathname !== path) {
+    window.history.pushState({}, '', path);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  }
+};
+
+export const syncAndroidWidgets = async () => {
+  if (!isAndroid() || !isInTauri()) return;
+  const bridge = (window as any).XishiWidgetBridge;
+  if (!bridge?.syncData) return;
+
+  const userStore = RootStore.Get(UserStore);
+  const token = userStore.token;
+  const endpoint = getBlinkoEndpoint('').replace(/\/+$/, '');
+  if (!token || !endpoint || endpoint.includes('tauri.localhost')) return;
+
+  try {
+    const [todosRes, notesRes] = await Promise.allSettled([
+      api.todos.list.mutate({ status: ['todo', 'doing'], limit: 15 }),
+      api.notes.list.mutate({ page: 1, size: 6, type: -1, isArchived: false, isRecycle: false }),
+    ]);
+
+    const payload: Record<string, any> = { endpoint, token };
+    if (todosRes.status === 'fulfilled' && Array.isArray(todosRes.value)) {
+      payload.todos = todosRes.value.map((t: any) => ({
+        id: t.id,
+        title: t.title,
+        priority: t.priority ?? 0,
+        dueAt: t.dueAt ?? null,
+      }));
+    }
+    if (notesRes.status === 'fulfilled' && Array.isArray(notesRes.value)) {
+      payload.notes = notesRes.value.map((n: any) => ({
+        id: n.id,
+        title: n.title ?? '',
+        content: n.content ?? '',
+        type: n.type ?? 0,
+        updatedAt: n.updatedAt ?? n.createdAt ?? '',
+      }));
+    }
+    bridge.syncData(JSON.stringify(payload));
+  } catch (e) {
+    console.warn('syncAndroidWidgets failed:', e);
+  }
+};
 
 // Singleton function to initialize Android shortcuts listener
 const initializeAndroidShortcuts = () => {
@@ -197,7 +248,7 @@ const initializeAndroidShortcuts = () => {
         switch (action) {
           case 'quick_note':
             ShowEditBlinkoModel('2xl', 'create');
-            FocusEditorFixMobile()
+            FocusEditorFixMobile();
             break;
 
           case 'voice_recording':
@@ -206,6 +257,21 @@ const initializeAndroidShortcuts = () => {
             setTimeout(() => {
               eventBus.emit('editor:startAudioRecording');
             }, 300);
+            break;
+
+          case 'quick_todo':
+          case 'open_todos':
+            navigateSpa('/tasks');
+            break;
+
+          case 'open_sparks':
+            navigateSpa('/sparks');
+            break;
+
+          case 'search':
+            setTimeout(() => {
+              eventBus.emit('open-global-search');
+            }, 150);
             break;
         }
       }
@@ -259,6 +325,19 @@ const initializeAndroidShortcuts = () => {
   // Start checking immediately
   checkAndroidData();
 
+  // Instant listener for warm-start widget clicks
+  const onShortcutEvent = () => checkAndroidData();
+  window.addEventListener('xishi:shortcut', onShortcutEvent);
+
+  // Sync home screen widgets after bridge & auth are ready
+  const onVisibilityChange = () => {
+    syncAndroidWidgets();
+  };
+  document.addEventListener('visibilitychange', onVisibilityChange);
+  eventBus.on('user:token', () => setTimeout(syncAndroidWidgets, 1000));
+  setTimeout(syncAndroidWidgets, 2000);
+  androidWidgetSyncIntervalId = setInterval(syncAndroidWidgets, 60_000);
+
   // Register global interval (slower polling since Android injects with 1.5s delay)
   androidShortcutsIntervalId = setInterval(checkAndroidData, 800);
 };
@@ -268,6 +347,10 @@ const cleanupAndroidShortcuts = () => {
   if (androidShortcutsIntervalId) {
     clearInterval(androidShortcutsIntervalId);
     androidShortcutsIntervalId = null;
+  }
+  if (androidWidgetSyncIntervalId) {
+    clearInterval(androidWidgetSyncIntervalId);
+    androidWidgetSyncIntervalId = null;
   }
   isProcessingSharedData = false;
   isInitialized = false;

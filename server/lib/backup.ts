@@ -1,9 +1,11 @@
 import fs from 'fs';
 import path from 'path';
+import zlib from 'node:zlib';
 import { randomUUID } from 'node:crypto';
 import AdmZip from 'adm-zip';
 import { prisma } from '@server/prisma';
 import { FileService } from '@server/lib/files';
+import { cleanupExpiredExports } from '@server/lib/exportCleanup';
 import { TEMP_PATH, UPLOAD_FILE_PATH } from '@shared/lib/pathConstant';
 import { NoteType } from '@shared/lib/types';
 import { noteListOutline } from '@shared/lib/noteOutline';
@@ -45,7 +47,8 @@ const mimeOf = (name: string) => {
  * and a manifest that lets 夕拾 restore notebooks, drawers, projects, tasks and smart notebooks.
  */
 export async function exportBackup(accountId: number) {
-  const [shelves, notebooks, notes, todos, projects, projectNotes, projectLinks, smart] = await Promise.all([
+  await cleanupExpiredExports().catch(() => {});
+  const [shelves, notebooks, notes, todos, projects, projectNotes, projectLinks, smart, sparkLinks, noteReferences, noteTemplates, noteHistories, comments] = await Promise.all([
     prisma.shelf.findMany({ where: { accountId } }),
     prisma.notebook.findMany({ where: { accountId } }),
     prisma.notes.findMany({
@@ -58,6 +61,11 @@ export async function exportBackup(accountId: number) {
     prisma.projectNote.findMany({ where: { project: { accountId } } }),
     prisma.projectLink.findMany({ where: { project: { accountId } } }),
     prisma.smartNotebook.findMany({ where: { accountId } }),
+    prisma.sparkLink.findMany({ where: { accountId } }),
+    prisma.noteReference.findMany({ where: { fromNote: { accountId, isRecycle: false }, toNote: { accountId, isRecycle: false } } }),
+    prisma.noteTemplate.findMany({ where: { accountId }, orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }] }),
+    prisma.noteHistory.findMany({ where: { note: { accountId, isRecycle: false } }, orderBy: [{ noteId: 'asc' }, { version: 'asc' }] }),
+    prisma.comments.findMany({ where: { note: { accountId, isRecycle: false } }, orderBy: { id: 'asc' } }),
   ]);
 
   const byId = new Map(notebooks.map((n) => [n.id, n]));
@@ -105,13 +113,13 @@ export async function exportBackup(accountId: number) {
     zip.addFile(file, Buffer.from(fm + n.content.replace(/\s+$/, '') + '\n' + attachList, 'utf8'));
     manifestNotes.push({
       id: n.id, file, type: n.type, title: n.title, notebookId: n.notebookId, isStarred: n.isStarred, isTop: n.isTop,
-      isArchived: n.isArchived, color: n.color, sparkKind: n.sparkKind, remindAt: n.remindAt, createdAt: n.createdAt, updatedAt: n.updatedAt, attachments: files,
+      isArchived: n.isArchived, color: n.color, sparkKind: n.sparkKind, settledNoteId: n.settledNoteId, remindAt: n.remindAt, createdAt: n.createdAt, updatedAt: n.updatedAt, attachments: files,
     });
   }
 
   const manifest = {
     format: BACKUP_FORMAT,
-    version: 1,
+    version: 2,
     exportedAt: new Date(),
     shelves: shelves.map(({ id, name, icon, sortOrder }) => ({ id, name, icon, sortOrder })),
     notebooks: notebooks.map(({ id, name, icon, color, parentId, shelfId, sortOrder }) => ({ id, name, icon, color, parentId, shelfId, sortOrder })),
@@ -123,6 +131,13 @@ export async function exportBackup(accountId: number) {
     projectNotes: projectNotes.map(({ projectId, noteId }) => ({ projectId, noteId })),
     projectLinks: projectLinks.map(({ projectId, url, title, sortOrder }) => ({ projectId, url, title, sortOrder })),
     smartNotebooks: smart.map(({ name, icon, rules, sortOrder }) => ({ name, icon, rules, sortOrder })),
+    sparkLinks: sparkLinks.map(({ sourceId, targetId, status, score, origin }) => ({ sourceId, targetId, status, score, origin })),
+    noteReferences: noteReferences.map(({ fromNoteId, toNoteId }) => ({ fromNoteId, toNoteId })),
+    noteTemplates: noteTemplates.map(({ name, icon, title, content, sortOrder }) => ({ name, icon, title, content, sortOrder })),
+    noteHistories: noteHistories.map(({ noteId, version, content, metadata, createdAt }) => ({ noteId, version, content, metadata, createdAt })),
+    comments: comments.map(({ id, noteId, parentId, content, guestName, createdAt, updatedAt }) => ({
+      id, noteId, parentId, content, guestName, createdAt, updatedAt,
+    })),
   };
   zip.addFile(BACKUP_MANIFEST, Buffer.from(JSON.stringify(manifest, null, 2), 'utf8'));
   zip.addFile(
@@ -145,6 +160,46 @@ export async function exportBackup(accountId: number) {
 
 export type ImportSummary = { mode: 'backup' | 'markdown'; notes: number; notebooks: number; attachments: number; tasks: number; projects: number; skipped: string[] };
 
+/**
+ * Safely inflate a single zip entry with a hard upper bound on the actual
+ * decompressed byte count so a spoofed header size cannot trigger a zip bomb.
+ */
+export function readEntryBounded(entry: AdmZip.IZipEntry, maxBytes: number): Buffer {
+  if (maxBytes <= 0) throw new Error('Archive exceeds maximum allowed size');
+  const method = entry.header.method;
+  if (method === 0) {
+    const raw = entry.getCompressedData();
+    if (raw.length > maxBytes) throw new Error(`Archive entry exceeds size limit: ${entry.entryName}`);
+    return raw;
+  }
+  if (method === 8) {
+    const compressed = entry.getCompressedData();
+    try {
+      return zlib.inflateRawSync(compressed, { maxOutputLength: maxBytes });
+    } catch (err: any) {
+      if (err?.code === 'ERR_BUFFER_TOO_LARGE') {
+        throw new Error(`Archive entry exceeds size limit: ${entry.entryName}`);
+      }
+      throw err;
+    }
+  }
+  const data = entry.getData();
+  if (data.length > maxBytes) throw new Error(`Archive entry exceeds size limit: ${entry.entryName}`);
+  return data;
+}
+
+class ArchiveBudget {
+  private used = 0;
+  constructor(private readonly limit: number) {}
+  read(entry: AdmZip.IZipEntry, maxEntryBytes: number): Buffer {
+    const remaining = this.limit - this.used;
+    const cap = Math.min(maxEntryBytes, remaining);
+    const buf = readEntryBounded(entry, cap);
+    this.used += buf.length;
+    return buf;
+  }
+}
+
 /** Entries of an uploaded zip, read in memory: nothing is extracted to disk, so paths cannot escape. */
 function readArchive(zipPath: string) {
   const zip = new AdmZip(zipPath);
@@ -161,9 +216,9 @@ function readArchive(zipPath: string) {
   return map;
 }
 
-async function uploadEntry(entry: AdmZip.IZipEntry, displayName: string, accountId: number) {
+async function uploadEntry(entry: AdmZip.IZipEntry, displayName: string, accountId: number, budget: ArchiveBudget) {
   if ((entry.header.size || 0) > LIMITS.fileBytes) return null;
-  const buffer = entry.getData();
+  const buffer = budget.read(entry, LIMITS.fileBytes);
   const { filePath } = await FileService.uploadFile({ buffer, originalName: displayName, type: mimeOf(displayName), accountId });
   return { filePath, name: displayName };
 }
@@ -191,7 +246,8 @@ const asDate = (v: any) => (v ? new Date(v) : null);
 
 /** Restore a 夕拾 backup into this account. Everything is added as new; nothing existing is changed. */
 async function restoreBackup(entries: Map<string, AdmZip.IZipEntry>, accountId: number, caller: Caller): Promise<ImportSummary> {
-  const manifest = JSON.parse(entries.get(BACKUP_MANIFEST)!.getData().toString('utf8'));
+  const budget = new ArchiveBudget(LIMITS.totalBytes);
+  const manifest = JSON.parse(budget.read(entries.get(BACKUP_MANIFEST)!, LIMITS.fileBytes).toString('utf8'));
   if (manifest.format !== BACKUP_FORMAT) throw new Error('Not a Xishi backup');
   const skipped: string[] = [];
 
@@ -227,7 +283,7 @@ async function restoreBackup(entries: Map<string, AdmZip.IZipEntry>, accountId: 
       skipped.push(n.file);
       continue;
     }
-    let { body } = parseFrontMatter(entry.getData().toString('utf8'));
+    let { body } = parseFrontMatter(budget.read(entry, LIMITS.mdBytes).toString('utf8'));
     const mark = body.lastIndexOf(ATTACH_MARK);
     if (mark >= 0) body = body.slice(0, mark);
     const note = await caller.notes.upsert({
@@ -240,7 +296,7 @@ async function restoreBackup(entries: Map<string, AdmZip.IZipEntry>, accountId: 
     const paths: string[] = [];
     for (const a of n.attachments ?? []) {
       const e = entries.get(a.file);
-      const up = e && (await uploadEntry(e, a.name || path.basename(a.file), accountId));
+      const up = e && (await uploadEntry(e, a.name || path.basename(a.file), accountId, budget));
       if (up) paths.push(up.filePath);
       else skipped.push(a.file);
     }
@@ -296,11 +352,102 @@ async function restoreBackup(entries: Map<string, AdmZip.IZipEntry>, accountId: 
     await prisma.smartNotebook.create({ data: { name: String(s.name).slice(0, 255), icon: s.icon ?? '', sortOrder: s.sortOrder ?? 0, rules: { ...parsed.data, conditions } as any, accountId } });
   }
 
+  // Restore settled spark -> note pointers once every note ID is mapped.
+  for (const n of manifest.notes ?? []) {
+    if (n.settledNoteId == null) continue;
+    const newId = noteMap.get(n.id);
+    const targetId = noteMap.get(n.settledNoteId);
+    if (newId && targetId) {
+      await prisma.$executeRaw`UPDATE "notes" SET "settledNoteId" = ${targetId} WHERE "id" = ${newId} AND "accountId" = ${accountId}`;
+    }
+  }
+
+  const validSparkStatuses = new Set(['suggested', 'confirmed', 'dismissed']);
+  const validSparkOrigins = new Set(['auto', 'ai', 'manual']);
+  const sl = (manifest.sparkLinks ?? [])
+    .map((l: any) => ({
+      accountId,
+      sourceId: noteMap.get(l.sourceId),
+      targetId: noteMap.get(l.targetId),
+      status: validSparkStatuses.has(l.status) ? l.status : 'suggested',
+      score: typeof l.score === 'number' && Number.isFinite(l.score) ? l.score : null,
+      origin: validSparkOrigins.has(l.origin) ? l.origin : 'auto',
+    }))
+    .filter((l: any) => l.sourceId && l.targetId && l.sourceId !== l.targetId);
+  if (sl.length) await prisma.sparkLink.createMany({ data: sl, skipDuplicates: true });
+
+  const refs = (manifest.noteReferences ?? [])
+    .map((r: any) => ({ fromNoteId: noteMap.get(r.fromNoteId), toNoteId: noteMap.get(r.toNoteId) }))
+    .filter((r: any) => r.fromNoteId && r.toNoteId && r.fromNoteId !== r.toNoteId);
+  if (refs.length) await prisma.noteReference.createMany({ data: refs, skipDuplicates: true });
+
+  for (const tpl of manifest.noteTemplates ?? []) {
+    await prisma.noteTemplate.create({
+      data: {
+        name: String(tpl.name ?? '').slice(0, 255) || '—',
+        icon: String(tpl.icon ?? '').slice(0, 255),
+        title: String(tpl.title ?? '').slice(0, 500),
+        content: String(tpl.content ?? ''),
+        sortOrder: Number.isInteger(tpl.sortOrder) ? tpl.sortOrder : 0,
+        accountId,
+      },
+    });
+  }
+
+  const seenVersions = new Set<string>();
+  const histories = (manifest.noteHistories ?? [])
+    .map((h: any) => {
+      const noteId = noteMap.get(h.noteId);
+      const version = Number(h.version);
+      if (!noteId || !Number.isInteger(version) || version < 1) return null;
+      const key = `${noteId}:${version}`;
+      if (seenVersions.has(key)) return null;
+      seenVersions.add(key);
+      return {
+        noteId,
+        version,
+        content: String(h.content ?? ''),
+        metadata: h.metadata ?? null,
+        accountId,
+        createdAt: asDate(h.createdAt) ?? new Date(),
+      };
+    })
+    .filter(Boolean) as any[];
+  if (histories.length) await prisma.noteHistory.createMany({ data: histories, skipDuplicates: true });
+
+  const commentMap = new Map<number, number>();
+  const pendingComments = [...(manifest.comments ?? [])];
+  for (let guard = 0; pendingComments.length && guard < 20; guard++) {
+    let progressed = false;
+    for (let i = pendingComments.length - 1; i >= 0; i--) {
+      const c = pendingComments[i];
+      if (c.parentId != null && !commentMap.has(c.parentId) && pendingComments.some((p) => p.id === c.parentId)) continue;
+      const noteId = noteMap.get(c.noteId);
+      pendingComments.splice(i, 1);
+      progressed = true;
+      if (!noteId) continue;
+      const row = await prisma.comments.create({
+        data: {
+          content: String(c.content ?? ''),
+          noteId,
+          parentId: c.parentId != null ? commentMap.get(c.parentId) ?? null : null,
+          accountId: c.guestName ? null : accountId,
+          guestName: c.guestName ? String(c.guestName) : null,
+          createdAt: asDate(c.createdAt) ?? undefined,
+          updatedAt: asDate(c.updatedAt) ?? undefined,
+        },
+      });
+      commentMap.set(c.id, row.id);
+    }
+    if (!progressed) break;
+  }
+
   return { mode: 'backup', notes: noteMap.size, notebooks: nbMap.size, attachments, tasks, projects: projMap.size, skipped };
 }
 
 /** A folder of Markdown files (an Obsidian vault, a Notion or Bear export…): folders become notebooks. */
 async function importMarkdownFolder(entries: Map<string, AdmZip.IZipEntry>, accountId: number, caller: Caller): Promise<ImportSummary> {
+  const budget = new ArchiveBudget(LIMITS.totalBytes);
   const names = [...entries.keys()];
   const mdFiles = names.filter((n) => /\.(md|markdown)$/i.test(n));
   if (!mdFiles.length) throw new Error('No Markdown files in the archive');
@@ -338,7 +485,7 @@ async function importMarkdownFolder(entries: Map<string, AdmZip.IZipEntry>, acco
     const inner = file.slice(strip.length);
     const dir = path.posix.dirname(file) === '.' ? '' : path.posix.dirname(file);
     const nbDir = path.posix.dirname(inner) === '.' ? '' : path.posix.dirname(inner);
-    const parsed = parseMarkdownNote(entry.getData().toString('utf8'), path.posix.basename(file));
+    const parsed = parseMarkdownNote(budget.read(entry, LIMITS.mdBytes).toString('utf8'), path.posix.basename(file));
 
     let content = parsed.content;
     const uploaded = new Map<string, string>();
@@ -348,7 +495,7 @@ async function importMarkdownFolder(entries: Map<string, AdmZip.IZipEntry>, acco
       if (!target || !e || /\.(md|markdown)$/i.test(target)) continue;
       let newPath = uploaded.get(target);
       if (!newPath) {
-        const up = await uploadEntry(e, path.posix.basename(target), accountId);
+        const up = await uploadEntry(e, path.posix.basename(target), accountId, budget);
         if (!up) {
           skipped.push(target);
           continue;

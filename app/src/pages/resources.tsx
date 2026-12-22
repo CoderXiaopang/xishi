@@ -18,6 +18,8 @@ import { downloadFromLink } from '@/lib/tauriHelper';
 import { FolderView } from '@/components/BlinkoResource/FolderView';
 
 type Kind = 'all' | 'image' | 'doc' | 'media' | 'other';
+type Source = 'all' | 'note' | 'spark' | 'orphan';
+type SortMode = 'newest' | 'largest';
 type Result = Awaited<ReturnType<typeof api.attachments.center.query>>;
 type Item = Result['items'][number];
 
@@ -28,6 +30,24 @@ const KINDS: { key: Kind; label: string; icon: string }[] = [
   { key: 'media', label: 'file-kind-media', icon: 'mingcute:music-2-line' },
   { key: 'other', label: 'file-kind-other', icon: 'mingcute:file-more-line' },
 ];
+const SOURCES: { key: Source; label: string; icon: string }[] = [
+  { key: 'all', label: 'all', icon: 'mingcute:layers-line' },
+  { key: 'note', label: 'search-kind-note', icon: 'hugeicons:note-edit' },
+  { key: 'spark', label: 'search-kind-spark', icon: 'hugeicons:bulb' },
+  { key: 'orphan', label: 'attachment-source-orphan', icon: 'mingcute:unlink-line' },
+];
+const SIZE_FILTERS = [
+  { label: 'all', bytes: 0 },
+  { label: '≥1MB', bytes: 1024 * 1024 },
+  { label: '≥10MB', bytes: 10 * 1024 * 1024 },
+  { label: '≥100MB', bytes: 100 * 1024 * 1024 },
+];
+const KIND_BAR_COLORS: Record<string, string> = {
+  image: 'bg-sky-400',
+  doc: 'bg-amber-400',
+  media: 'bg-violet-400',
+  other: 'bg-zinc-400',
+};
 const PAGE = 60;
 const size = (n: number) => (n > 0 ? filesize(n, { round: 1 }) : '—');
 
@@ -49,8 +69,18 @@ const NoteLink = ({ item }: { item: Item }) => {
   );
 };
 
-const Actions = ({ item }: { item: Item }) => {
+const Actions = ({ item, onDeleted }: { item: Item; onDeleted: () => void }) => {
   const { t } = useTranslation();
+  const remove = async () => {
+    if (!window.confirm(t('attachment-delete-confirm', { name: item.name }))) return;
+    try {
+      await api.attachments.delete.mutate({ id: item.id });
+      RootStore.Get(ToastPlugin).success(t('delete-success'));
+      onDeleted();
+    } catch (e: any) {
+      RootStore.Get(ToastPlugin).error(e?.message ?? String(e));
+    }
+  };
   return (
     <div className="flex items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
       <Tooltip content={t('download')}>
@@ -73,11 +103,16 @@ const Actions = ({ item }: { item: Item }) => {
           <Icon icon="mingcute:link-line" width={15} />
         </Button>
       </Tooltip>
+      <Tooltip content={t('delete')}>
+        <Button isIconOnly size="sm" variant="light" color="danger" className="h-7 w-7 min-w-7" onPress={remove} aria-label={t('delete')}>
+          <Icon icon="mingcute:delete-2-line" width={15} />
+        </Button>
+      </Tooltip>
     </div>
   );
 };
 
-const ImageCard = ({ item }: { item: Item }) => (
+const ImageCard = ({ item, onDeleted }: { item: Item; onDeleted: () => void }) => (
   <div className="group flex flex-col overflow-hidden rounded-lg border border-line bg-surface">
     <PhotoView src={fileUrl(item.path)}>
       <div className="aspect-[4/3] cursor-zoom-in overflow-hidden bg-hover2 [&>div]:!h-full [&_img]:!h-full [&_img]:!w-full [&_img]:!rounded-none">
@@ -90,7 +125,7 @@ const ImageCard = ({ item }: { item: Item }) => (
           {item.name}
         </span>
         <span className="ml-auto shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
-          <Actions item={item} />
+          <Actions item={item} onDeleted={onDeleted} />
         </span>
       </div>
       <div className="flex items-center gap-2 text-[11px] text-subtle">
@@ -103,7 +138,7 @@ const ImageCard = ({ item }: { item: Item }) => (
   </div>
 );
 
-const FileRow = ({ item }: { item: Item }) => (
+const FileRow = ({ item, onDeleted }: { item: Item; onDeleted: () => void }) => (
   <div className="group flex items-center gap-3 border-b border-divider2 px-3 py-2.5 hover:bg-hover2">
     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-hover2">
       <FileIcons path={item.path} size={20} />
@@ -122,7 +157,7 @@ const FileRow = ({ item }: { item: Item }) => (
       </div>
     </div>
     <div className="opacity-0 group-hover:opacity-100 transition-opacity">
-      <Actions item={item} />
+      <Actions item={item} onDeleted={onDeleted} />
     </div>
   </div>
 );
@@ -131,6 +166,11 @@ const AttachmentCenter = observer(({ onFolders }: { onFolders: () => void }) => 
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
   const kind = (params.get('kind') as Kind) || 'all';
+  const [source, setSource] = useState<Source>('all');
+  const [minSize, setMinSize] = useState(0);
+  const [sort, setSort] = useState<SortMode>('newest');
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [cleaning, setCleaning] = useState(false);
   // ?q= comes from the search palette
   const [search, setSearch] = useState(params.get('q') ?? '');
   const [query, setQuery] = useState(params.get('q') ?? '');
@@ -151,19 +191,19 @@ const AttachmentCenter = observer(({ onFolders }: { onFolders: () => void }) => 
     setData(null);
     setPage(1);
     api.attachments.center
-      .query({ kind, search: query, page: 1, size: PAGE })
+      .query({ kind, source, minSize, sort, search: query, page: 1, size: PAGE })
       .then((r) => live && setData(r))
       .catch((e) => RootStore.Get(ToastPlugin).error(e?.message ?? String(e)));
     return () => {
       live = false;
     };
-  }, [kind, query]);
+  }, [kind, source, minSize, sort, query, refreshKey]);
 
   const more = async () => {
     if (!data || loadingMore || data.items.length >= data.total) return;
     setLoadingMore(true);
     try {
-      const r = await api.attachments.center.query({ kind, search: query, page: page + 1, size: PAGE });
+      const r = await api.attachments.center.query({ kind, source, minSize, sort, search: query, page: page + 1, size: PAGE });
       setData({ ...r, items: [...data.items, ...r.items] });
       setPage(page + 1);
     } finally {
@@ -171,13 +211,29 @@ const AttachmentCenter = observer(({ onFolders }: { onFolders: () => void }) => 
     }
   };
 
+  const cleanOrphans = async () => {
+    if (!data?.sourceCounts.orphan) return;
+    if (!window.confirm(t('attachment-clean-orphans-confirm', { count: data.sourceCounts.orphan, size: size(data.orphanSize) }))) return;
+    setCleaning(true);
+    try {
+      const res = await api.attachments.deleteOrphans.mutate();
+      RootStore.Get(ToastPlugin).success(t('attachment-clean-orphans-done', { count: res.deleted, size: size(res.freedBytes) }));
+      setRefreshKey((k) => k + 1);
+    } catch (e: any) {
+      RootStore.Get(ToastPlugin).error(e?.message ?? String(e));
+    } finally {
+      setCleaning(false);
+    }
+  };
+
   const items = data?.items ?? [];
   const images = kind === 'image' ? items : items.filter((i) => i.kind === 'image');
   const files = kind === 'image' ? [] : items.filter((i) => i.kind !== 'image');
+  const reload = () => setRefreshKey((k) => k + 1);
 
   return (
     <div className="flex h-full min-h-0 w-full">
-      <aside className="hidden md:flex w-[200px] shrink-0 flex-col gap-0.5 border-r border-line bg-list px-2 py-3">
+      <aside className="hidden md:flex w-[220px] shrink-0 flex-col gap-0.5 border-r border-line bg-list px-2 py-3">
         <div className="px-2 pb-2 text-[15px] font-semibold">{t('attachment-center')}</div>
         {KINDS.map((k) => (
           <div
@@ -190,7 +246,44 @@ const AttachmentCenter = observer(({ onFolders }: { onFolders: () => void }) => 
             <span className="ml-auto text-[11px] text-subtle">{data?.counts[k.key] ?? ''}</span>
           </div>
         ))}
-        <div className="mt-auto px-2 text-[11px] text-subtle">{data ? t('attachment-total-size', { size: size(data.totalSize) }) : ''}</div>
+        <div className="mt-3 px-2 pb-1 text-[11px] font-medium text-subtle">{t('attachment-source')}</div>
+        {SOURCES.map((s) => (
+          <div
+            key={s.key}
+            onClick={() => setSource(s.key)}
+            className={`flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[13px] transition-colors ${source === s.key ? 'bg-selected font-medium' : 'text-muted2 hover:bg-hover2'}`}
+          >
+            <Icon icon={s.icon} width={15} className={source === s.key ? 'text-gold' : ''} />
+            {t(s.label)}
+            <span className="ml-auto text-[11px] text-subtle">{data?.sourceCounts[s.key] ?? ''}</span>
+          </div>
+        ))}
+        {data && (
+          <div className="mt-auto flex flex-col gap-2 border-t border-divider2 px-2 pt-3 text-[11px] text-subtle">
+            <div>{t('attachment-total-size', { size: size(data.totalSize) })}</div>
+            {data.totalSize > 0 && (
+              <div className="flex h-2 w-full overflow-hidden rounded-full bg-hover2">
+                {(['image', 'doc', 'media', 'other'] as const).map((k) => {
+                  const pct = ((data.sizeByKind[k] ?? 0) / data.totalSize) * 100;
+                  return pct > 0 ? <div key={k} className={KIND_BAR_COLORS[k]} style={{ width: `${Math.max(pct, 2)}%` }} title={`${t(`file-kind-${k}`)}: ${size(data.sizeByKind[k] ?? 0)}`} /> : null;
+                })}
+              </div>
+            )}
+            <div className="grid grid-cols-2 gap-x-2 gap-y-0.5">
+              {(['image', 'doc', 'media', 'other'] as const).map((k) => (
+                <div key={k} className="flex items-center gap-1 truncate">
+                  <span className={`inline-block h-1.5 w-1.5 rounded-full ${KIND_BAR_COLORS[k]}`} />
+                  <span>{size(data.sizeByKind[k] ?? 0)}</span>
+                </div>
+              ))}
+            </div>
+            {(data.sourceCounts.orphan ?? 0) > 0 && (
+              <Button size="sm" variant="flat" color="danger" isLoading={cleaning} onPress={cleanOrphans} className="mt-1 h-7 text-[11px]">
+                {t('attachment-clean-orphans', { count: data.sourceCounts.orphan })}
+              </Button>
+            )}
+          </div>
+        )}
       </aside>
 
       <section className="flex min-w-0 flex-1 flex-col min-h-0 bg-surface">
@@ -206,7 +299,26 @@ const AttachmentCenter = observer(({ onFolders }: { onFolders: () => void }) => 
               </button>
             ))}
           </div>
-          <div className="hidden md:block text-[13px] text-subtle">{data ? t('attachment-count', { count: data.total }) : ''}</div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="hidden md:inline text-[13px] text-subtle mr-1">{data ? t('attachment-count', { count: data.total }) : ''}</span>
+            {SIZE_FILTERS.map((sf) => (
+              <button
+                key={sf.bytes}
+                onClick={() => setMinSize(sf.bytes)}
+                className={`rounded-md px-2 py-0.5 text-[11px] transition-colors ${minSize === sf.bytes ? 'bg-selected font-medium text-foreground' : 'text-muted2 hover:bg-hover2'}`}
+              >
+                {sf.bytes === 0 ? t('attachment-size-any') : sf.label}
+              </button>
+            ))}
+            <button
+              onClick={() => setSort(sort === 'newest' ? 'largest' : 'newest')}
+              className="flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] text-muted2 hover:bg-hover2"
+              title={t('attachment-sort-toggle')}
+            >
+              <Icon icon={sort === 'largest' ? 'mingcute:sort-descending-line' : 'mingcute:time-line'} width={12} />
+              {t(sort === 'largest' ? 'attachment-sort-largest' : 'attachment-sort-newest')}
+            </button>
+          </div>
           <Input
             size="sm"
             placeholder={t('attachment-search')}
@@ -251,7 +363,7 @@ const AttachmentCenter = observer(({ onFolders }: { onFolders: () => void }) => 
                   <PhotoProvider>
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
                       {images.map((i) => (
-                        <ImageCard key={i.id} item={i} />
+                        <ImageCard key={i.id} item={i} onDeleted={reload} />
                       ))}
                     </div>
                   </PhotoProvider>
@@ -262,7 +374,7 @@ const AttachmentCenter = observer(({ onFolders }: { onFolders: () => void }) => 
                   {kind === 'all' && images.length > 0 && <div className="mb-2 mt-6 text-[12px] font-medium text-subtle">{t('files')}</div>}
                   <div className="overflow-hidden rounded-lg border border-line">
                     {files.map((i) => (
-                      <FileRow key={i.id} item={i} />
+                      <FileRow key={i.id} item={i} onDeleted={reload} />
                     ))}
                   </div>
                 </>

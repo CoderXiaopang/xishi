@@ -18,6 +18,7 @@ import { NoteTypeButton } from './Toolbar/NoteTypeButton';
 import { HashtagButton } from './Toolbar/HashtagButton';
 import { ViewModeButton } from './Toolbar/ViewModeButton';
 import { SendButton } from './Toolbar/SendButton';
+import { VoiceRecordButton } from '@/components/Common/VoiceRecordButton';
 import {
   useEditorInit,
   useEditorEvents,
@@ -131,6 +132,15 @@ const Editor = observer(({ content, onChange, onSend, isSendLoading, originFiles
       {store.showIsEditText && <div className="text-red-500 text-xs mr-2">{t('edited')}</div>}
       {isPc && !showTopToolbar && <FullScreenButton isFullscreen={store.isFullscreen} onClick={handleFullScreenToggle} />}
       <ViewModeButton viewMode={store.viewMode} />
+      {!hideSendButton && (
+        <VoiceRecordButton
+          onResult={(spoken) => {
+            if (spoken?.trim()) {
+              eventBus.emit('editor:insert', spoken.trim());
+            }
+          }}
+        />
+      )}
       {!hideSendButton && <SendButton store={store} isSendLoading={isSendLoading} />}
     </div>
   );

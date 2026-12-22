@@ -31,7 +31,7 @@ pub struct WindowConfig {
 impl Default for HotkeyConfig {
     fn default() -> Self {
         Self {
-            quick_note: "Shift+Space".to_string(),
+            quick_note: "Alt+Shift+N".to_string(),
             quick_ai: "Alt+Space".to_string(),
             enabled: true,
             ai_enabled: true,

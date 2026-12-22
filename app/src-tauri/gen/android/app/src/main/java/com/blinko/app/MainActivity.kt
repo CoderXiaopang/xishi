@@ -7,21 +7,60 @@ import android.provider.OpenableColumns
 import android.util.Log
 import android.view.View
 import android.view.ViewGroup
+import android.webkit.JavascriptInterface
 import org.json.JSONObject
 import com.plugin.blinko.Blinko
 
 class MainActivity : TauriActivity() {
     private var hasInjectedShortcut = false
     private var hasInjectedShare = false
+    private var hasAttachedWidgetBridge = false
     private val blinko = Blinko()
+
+    inner class XishiWidgetBridge {
+        @JavascriptInterface
+        fun syncData(payloadJson: String) {
+            WidgetStore.saveFromBridge(applicationContext, payloadJson)
+        }
+
+        @JavascriptInterface
+        fun refreshFromServer() {
+            WidgetStore.fetchFromServerAsync(applicationContext)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Apply saved theme before super.onCreate to prevent flash
         blinko.applyStartupTheme(this)
         super.onCreate(savedInstanceState)
         enableWebViewBounceEffect()
-        handleShortcutIntent()
+        attachWidgetBridgeWithRetry(0)
+        handleShortcutIntent(isWarm = false)
         handleShareIntent()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        // Keep home screen widgets fresh when leaving the app
+        WidgetStore.fetchFromServerAsync(applicationContext)
+    }
+
+    private fun attachWidgetBridgeWithRetry(attempt: Int) {
+        if (hasAttachedWidgetBridge || attempt > 10) return
+        window.decorView.postDelayed({
+            try {
+                val webView = findWebView(window.decorView)
+                if (webView != null) {
+                    webView.addJavascriptInterface(XishiWidgetBridge(), "XishiWidgetBridge")
+                    hasAttachedWidgetBridge = true
+                    Log.i("BlinkoApp", "XishiWidgetBridge attached to WebView")
+                } else {
+                    attachWidgetBridgeWithRetry(attempt + 1)
+                }
+            } catch (e: Exception) {
+                Log.e("BlinkoApp", "Failed to attach XishiWidgetBridge: ${e.message}")
+            }
+        }, if (attempt == 0) 300L else 500L)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -30,7 +69,7 @@ class MainActivity : TauriActivity() {
         // Reset flags for new intent
         hasInjectedShortcut = false
         hasInjectedShare = false
-        handleShortcutIntent()
+        handleShortcutIntent(isWarm = true)
         handleShareIntent()
     }
 
@@ -49,17 +88,16 @@ class MainActivity : TauriActivity() {
         }, 500L) // Short delay to ensure WebView is ready
     }
 
-    private fun handleShortcutIntent() {
+    private fun handleShortcutIntent(isWarm: Boolean = false) {
         if (hasInjectedShortcut) return
 
         intent?.data?.let { uri ->
             if (uri.scheme == "blinko" && uri.host == "shortcut") {
                 uri.pathSegments?.firstOrNull()?.let { action ->
                     hasInjectedShortcut = true
-                    // Single injection with reasonable delay for WebView to be ready
                     window.decorView.postDelayed({
                         injectShortcutAction(action)
-                    }, 1500L)
+                    }, if (isWarm) 250L else 1500L)
                 }
             }
         }
@@ -71,13 +109,9 @@ class MainActivity : TauriActivity() {
                 """
                 (function() {
                     var key = 'android_shortcut_action';
-                    var existing = window.localStorage.getItem(key);
-                    if (!existing || existing === 'null' || existing === '') {
-                        window.localStorage.setItem(key, '$action');
-                        console.log('Injected shortcut action: $action');
-                    } else {
-                        console.log('Shortcut action already exists: ' + existing);
-                    }
+                    window.localStorage.setItem(key, '$action');
+                    window.dispatchEvent(new CustomEvent('xishi:shortcut', { detail: '$action' }));
+                    console.log('Injected shortcut action: $action');
                 })();
                 """.trimIndent(), null
             )

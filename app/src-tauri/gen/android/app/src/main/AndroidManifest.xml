@@ -74,9 +74,49 @@
             android:resource="@xml/file_paths" />
         </provider>
 
-        <!-- App Widget -->
+        <!-- App Widgets -->
+        <receiver
+            android:name=".QuickCaptureWidgetProvider"
+            android:label="@string/widget_quick_capture_label"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/quick_capture_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".TodoListWidgetProvider"
+            android:label="@string/widget_todo_list_label"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.blinko.app.ACTION_TODO_REFRESH" />
+                <action android:name="com.blinko.app.ACTION_TODO_COMPLETE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/todo_list_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".RecentNotesWidgetProvider"
+            android:label="@string/widget_recent_notes_label"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.blinko.app.ACTION_NOTES_REFRESH" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/recent_notes_widget_info" />
+        </receiver>
+
         <receiver
             android:name=".VoiceNoteWidgetProvider"
+            android:label="@string/widget_voice_note_label"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />

@@ -5,7 +5,11 @@ use tauri::{AppHandle, Manager};
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 use tauri_plugin_global_shortcut::{ShortcutState, ShortcutEvent};
 
-use crate::desktop::{HotkeyConfig, setup_system_tray, toggle_quicknote_window, toggle_quickai_window, toggle_quicktool_window, restore_main_window_state, setup_window_state_monitoring};
+use crate::desktop::{
+    HotkeyConfig, attach_quicknote_window_events, setup_default_shortcuts, setup_system_tray,
+    toggle_quicknote_window, toggle_quickai_window, toggle_quicktool_window,
+    restore_main_window_state, setup_window_state_monitoring,
+};
 
 pub fn setup_app(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let app_handle = app.handle();
@@ -40,7 +44,13 @@ pub fn setup_app(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>>
         }
     });
 
-    // Setup system tray for desktop platforms (shortcuts will be registered by frontend)
+    // Attach blur-to-hide and close-to-hide to the pre-created quicknote window
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    if let Some(quicknote_window) = app.get_webview_window("quicknote") {
+        attach_quicknote_window_events(&quicknote_window);
+    }
+
+    // Setup system tray and default global shortcuts for desktop platforms
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     {
         let default_config = HotkeyConfig::default();
@@ -54,11 +64,11 @@ pub fn setup_app(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>>
             }
         }
         
-        // Note: Shortcuts will be registered when frontend loads user configuration
-        // This prevents conflicts between default and user-configured shortcuts
-        println!("Waiting for frontend to register shortcuts based on user configuration...");
-
-        
+        // Register default shortcuts immediately so Quick Note works right after launch
+        // (frontend overrides them later if the user customized them in Settings)
+        if let Err(e) = setup_default_shortcuts(&app_handle) {
+            eprintln!("Failed to register default shortcuts: {}", e);
+        }
     }
 
     Ok(())
@@ -70,18 +80,15 @@ fn shortcuts_match(actual: &str, registered: &str) -> bool {
     let normalize = |s: &str| -> String {
         let mut normalized = s.to_lowercase();
         
-        // Handle CommandOrControl -> control mapping
+        // Map modifier aliases consistently across macOS/Windows/Linux
         normalized = normalized.replace("commandorcontrol", "control");
+        normalized = normalized.replace("cmd+", "super+");
+        normalized = normalized.replace("command+", "super+");
+        normalized = normalized.replace("meta+", "super+");
+        normalized = normalized.replace("option+", "alt+");
         
         // Remove "key" prefix from key names (control+KeyG -> control+g)
         normalized = normalized.replace("key", "");
-        
-        // Ensure consistent casing for modifiers
-        normalized = normalized.replace("shift+", "shift+");
-        normalized = normalized.replace("control+", "control+");
-        normalized = normalized.replace("alt+", "alt+");
-        normalized = normalized.replace("cmd+", "control+");
-        normalized = normalized.replace("command+", "control+");
         
         // Sort modifiers to ensure consistent order
         let parts: Vec<&str> = normalized.split('+').collect();

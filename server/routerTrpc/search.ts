@@ -32,44 +32,83 @@ export const searchRouter = router({
       if (!terms.length) return { terms, hits: [], counts: {} };
       const n = input.limit;
 
+      const noteTermMatch = (t: string): Prisma.notesWhereInput => ({
+        OR: [{ title: like(t) }, { content: like(t) }, { tags: { some: { tag: { name: like(t) } } } }],
+      });
       const noteWhere = (type: number[]): Prisma.notesWhereInput => ({
         accountId,
         isRecycle: false,
         type: { in: type },
-        AND: terms.map((t) => ({ OR: [{ content: like(t) }, { title: like(t) }] })),
+        AND: terms.map(noteTermMatch),
+      });
+      const noteTitleTagWhere = (type: number[]): Prisma.notesWhereInput => ({
+        accountId,
+        isRecycle: false,
+        type: { in: type },
+        AND: terms.map((t) => ({ OR: [{ title: like(t) }, { tags: { some: { tag: { name: like(t) } } } }] })),
       });
       const noteSelect = { id: true, title: true, content: true, updatedAt: true, notebook: { select: { name: true } } } as const;
 
-      const [notes, sparks, tasks, projects, files, notebooks] = await Promise.all([
-        want.has('note') ? prisma.notes.findMany({ where: noteWhere([NoteType.NOTE]), select: noteSelect, orderBy: { updatedAt: 'desc' }, take: 200 }) : [],
-        want.has('spark') ? prisma.notes.findMany({ where: noteWhere([NoteType.BLINKO]), select: noteSelect, orderBy: { updatedAt: 'desc' }, take: 100 }) : [],
+      // Two-pass fetch ensures older notes whose titles or tags match are never crowded out
+      // by newer body-only matches before scoring.
+      const fetchNotesPrioritized = async (type: number[], take: number) => {
+        const fullWhere = noteWhere(type);
+        const [titleHits, recentHits, total] = await Promise.all([
+          prisma.notes.findMany({ where: noteTitleTagWhere(type), select: noteSelect, orderBy: { updatedAt: 'desc' }, take }),
+          prisma.notes.findMany({ where: fullWhere, select: noteSelect, orderBy: { updatedAt: 'desc' }, take }),
+          prisma.notes.count({ where: fullWhere }),
+        ]);
+        const seen = new Set<number>();
+        const merged: typeof titleHits = [];
+        for (const r of [...titleHits, ...recentHits]) {
+          if (seen.has(r.id)) continue;
+          seen.add(r.id);
+          merged.push(r);
+        }
+        return { rows: merged, total };
+      };
+
+      const taskWhere: Prisma.todoWhereInput = { accountId, AND: terms.map((t) => ({ OR: [{ title: like(t) }, { description: like(t) }] })) };
+      const projectWhere: Prisma.projectWhereInput = { accountId, AND: terms.map((t) => ({ OR: [{ name: like(t) }, { description: like(t) }] })) };
+      const fileWhere: Prisma.attachmentsWhereInput = { accountId, NOT: { name: '.folder' }, AND: terms.map((t) => ({ name: like(t) })) };
+      const notebookWhere: Prisma.notebookWhereInput = { accountId, AND: terms.map((t) => ({ name: like(t) })) };
+
+      const [noteRes, sparkRes, tasks, taskCount, projects, projectCount, files, fileCount, notebooks, notebookCount] = await Promise.all([
+        want.has('note') ? fetchNotesPrioritized([NoteType.NOTE], 200) : { rows: [], total: 0 },
+        want.has('spark') ? fetchNotesPrioritized([NoteType.BLINKO], 100) : { rows: [], total: 0 },
         want.has('task')
           ? prisma.todo.findMany({
-              where: { accountId, AND: terms.map((t) => ({ OR: [{ title: like(t) }, { description: like(t) }] })) },
+              where: taskWhere,
               select: { id: true, title: true, description: true, status: true, dueAt: true, noteId: true, updatedAt: true },
               orderBy: { updatedAt: 'desc' },
               take: 100,
             })
           : [],
+        want.has('task') ? prisma.todo.count({ where: taskWhere }) : 0,
         want.has('project')
           ? prisma.project.findMany({
-              where: { accountId, AND: terms.map((t) => ({ OR: [{ name: like(t) }, { description: like(t) }] })) },
+              where: projectWhere,
               select: { id: true, name: true, icon: true, description: true, status: true, updatedAt: true },
               take: 50,
             })
           : [],
+        want.has('project') ? prisma.project.count({ where: projectWhere }) : 0,
         want.has('file')
           ? prisma.attachments.findMany({
-              where: { accountId, NOT: { name: '.folder' }, AND: terms.map((t) => ({ name: like(t) })) },
+              where: fileWhere,
               select: { id: true, name: true, noteId: true, size: true, updatedAt: true },
               orderBy: { createdAt: 'desc' },
               take: 100,
             })
           : [],
+        want.has('file') ? prisma.attachments.count({ where: fileWhere }) : 0,
         want.has('notebook')
-          ? prisma.notebook.findMany({ where: { accountId, AND: terms.map((t) => ({ name: like(t) })) }, select: { id: true, name: true, icon: true, updatedAt: true }, take: 50 })
+          ? prisma.notebook.findMany({ where: notebookWhere, select: { id: true, name: true, icon: true, updatedAt: true }, take: 50 })
           : [],
+        want.has('notebook') ? prisma.notebook.count({ where: notebookWhere }) : 0,
       ]);
+      const notes = noteRes.rows;
+      const sparks = sparkRes.rows;
 
       type Hit = z.infer<typeof hit> & { score: number };
       const out: Hit[] = [];
@@ -89,7 +128,12 @@ export const searchRouter = router({
         out.push({ kind: 'notebook', id: b.id, title: `${b.icon ? `${b.icon} ` : ''}${b.name}`, snippet: '', meta: '', noteId: null, updatedAt: b.updatedAt, score: scoreMatch(b.name, '', terms) + 3 });
 
       const counts: Record<string, number> = {};
-      for (const h of out) counts[h.kind] = (counts[h.kind] ?? 0) + 1;
+      if (noteRes.total) counts.note = noteRes.total;
+      if (sparkRes.total) counts.spark = sparkRes.total;
+      if (taskCount) counts.task = taskCount;
+      if (projectCount) counts.project = projectCount;
+      if (fileCount) counts.file = fileCount;
+      if (notebookCount) counts.notebook = notebookCount;
       out.sort((a, b) => b.score - a.score || (b.updatedAt?.getTime() ?? 0) - (a.updatedAt?.getTime() ?? 0));
       return { terms, hits: out.slice(0, want.size === 1 ? 50 : n).map(({ score, ...h }) => h), counts };
     }),

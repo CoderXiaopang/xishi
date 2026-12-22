@@ -67,7 +67,7 @@ const NotesPage = observer(() => {
   const showNote = isPc || selectedId != null;
 
   return (
-    <div className={`flex h-full min-h-0 ${isPc ? '' : 'pt-16'}`}>
+    <div className="flex h-full min-h-0">
       {showList && (
         <NoteListPane
           className={isPc ? 'w-[320px] shrink-0 border-r border-line bg-list' : 'flex-1 min-w-0 bg-list'}

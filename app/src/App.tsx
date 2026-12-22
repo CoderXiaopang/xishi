@@ -44,6 +44,7 @@ const NotesPage = lazy(() => import('./pages/notes'));
 const ReportsPage = lazy(() => import('./pages/reports'));
 const SparksPage = lazy(() => import('./pages/sparks'));
 const ProjectsPage = lazy(() => import('./pages/projects'));
+const MePage = lazy(() => import('./pages/me'));
 const OAuthCallbackPage = lazy(() => import('./pages/oauth-callback'));
 const DetailPage = lazy(() => import('./pages/detail'));
 const ShareIndexPage = lazy(() => import('./pages/share'));
@@ -93,7 +94,7 @@ const ProtectedRoute = ({ children }) => {
 
   useEffect(() => {
     const checkAuth = async () => {
-      const publicRoutes = ['/signin', '/signup', '/share', '/_offline', '/oauth-callback', '/ai-share', '/oauth-callback'];
+      const publicRoutes = ['/signin', '/signup', '/share', '/_offline', '/oauth-callback', '/ai-share'];
       const isPublicRoute = publicRoutes.some(route =>
         location.pathname === route || location.pathname.startsWith('/share/') || location.pathname.startsWith('/ai-share/')
       );
@@ -136,11 +137,9 @@ function AppRoutes() {
   const navigate = useNavigate();
   const windowType = getWindowType();
 
-  // Initialize Quick AI hotkey handler inside Router context (only for main window on desktop)
-  if (windowType === 'main' && isDesktop()) {
-    useQuickaiHotkey();
-    useQuicknoteHotkey(true);
-  }
+  // Hooks are always called unconditionally; they guard desktop/Tauri internally.
+  useQuickaiHotkey();
+  useQuicknoteHotkey(windowType === 'main' && isDesktop());
 
   // Listen for navigation commands from Tauri (only for current window type)
   useEffect(() => {
@@ -251,6 +250,7 @@ function AppRoutes() {
             <Route path="/reports" element={<ProtectedRoute><ReportsPage /></ProtectedRoute>} />
             <Route path="/sparks" element={<ProtectedRoute><SparksPage /></ProtectedRoute>} />
             <Route path="/projects" element={<ProtectedRoute><ProjectsPage /></ProtectedRoute>} />
+            <Route path="/me" element={<ProtectedRoute><MePage /></ProtectedRoute>} />
             <Route path="/oauth-callback" element={<OAuthCallbackPage />} />
             <Route path="/detail/*" element={<ProtectedRoute><DetailPage /></ProtectedRoute>} />
             <Route path="/share" element={<ShareIndexPage />} />
@@ -272,10 +272,8 @@ function App() {
   // Initialize Android shortcuts handler
   useAndroidShortcuts();
 
-  // Initialize hotkey setup for desktop app only
-  if (isDesktop()) {
-    useInitialHotkeySetup();
-  }
+  // Hook is always called unconditionally; it guards desktop/Tauri internally.
+  useInitialHotkeySetup();
 
   useEffect(() => {
     RootStore.Get(PluginManagerStore).initInstalledPlugins();
@@ -283,14 +281,16 @@ function App() {
 
   return (
     <>
-      <Inspector
-        keys={['control', 'alt', 'x']}
-        onClickElement={({ codeInfo }: InspectParams) => {
-          if (!codeInfo?.absolutePath) return
-          const { absolutePath, lineNumber, columnNumber } = codeInfo
-          window.open(`cursor://file/${absolutePath}:${lineNumber}:${columnNumber}`)
-        }}
-      />
+      {import.meta.env.DEV && (
+        <Inspector
+          keys={['control', 'alt', 'x']}
+          onClickElement={({ codeInfo }: InspectParams) => {
+            if (!codeInfo?.absolutePath) return
+            const { absolutePath, lineNumber, columnNumber } = codeInfo
+            window.open(`cursor://file/${absolutePath}:${lineNumber}:${columnNumber}`)
+          }}
+        />
+      )}
       <BrowserRouter>
         <HeroUIProvider>
           <ThemeProvider attribute="class" enableSystem={false}>

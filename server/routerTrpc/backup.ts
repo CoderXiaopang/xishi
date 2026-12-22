@@ -5,6 +5,7 @@ import path from 'path';
 import { prisma } from '@server/prisma';
 import { FileService } from '@server/lib/files';
 import { EXPORT_DOWNLOAD_TTL_MS, exportDownloadUrl } from '@server/lib/exportDownload';
+import { cleanupExpiredExports } from '@server/lib/exportCleanup';
 import { UPLOAD_FILE_PATH } from '@shared/lib/pathConstant';
 import { exportBackup, importArchive, importMarkdownFile } from '@server/lib/backup';
 
@@ -26,9 +27,13 @@ export const backupRouter = router({
     .output(z.object({ downloadUrl: z.string(), notes: z.number().int(), attachments: z.number().int() }))
     .mutation(async ({ ctx }) => {
       const accountId = Number(ctx.id);
+      await cleanupExpiredExports().catch(() => {});
       const res = await exportBackup(accountId);
-      // the zip is only kept for a few minutes
-      setTimeout(() => fs.promises.unlink(path.join(UPLOAD_FILE_PATH, res.path)).catch(() => {}), EXPORT_DOWNLOAD_TTL_MS).unref?.();
+      // Eagerly unlink once the grant expires; startup and later exports sweep leftovers after restarts.
+      setTimeout(() => {
+        fs.promises.unlink(path.join(UPLOAD_FILE_PATH, res.path)).catch(() => {});
+        cleanupExpiredExports().catch(() => {});
+      }, EXPORT_DOWNLOAD_TTL_MS).unref?.();
       return { downloadUrl: await exportDownloadUrl(res.path, accountId), notes: res.notes, attachments: res.attachments };
     }),
 

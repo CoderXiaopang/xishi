@@ -1,26 +1,49 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_voice_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="horizontal"
     android:gravity="center"
-    android:background="@drawable/widget_background"
+    android:background="@drawable/widget_card_bg"
     android:padding="12dp">
 
-    <ImageView
-        android:id="@+id/widget_voice_icon"
-        android:layout_width="20dp"
-        android:layout_height="20dp"
-        android:layout_marginEnd="8dp"
-        android:src="@drawable/ic_voice"
-        android:contentDescription="Voice recording" />
+    <LinearLayout
+        android:id="@+id/widget_voice_icon_wrap"
+        android:layout_width="34dp"
+        android:layout_height="34dp"
+        android:layout_marginEnd="10dp"
+        android:gravity="center"
+        android:background="@drawable/widget_accent_pill_bg">
 
-    <ImageView
+        <ImageView
+            android:id="@+id/widget_voice_icon"
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:src="@drawable/ic_voice"
+            android:contentDescription="语音速记" />
+    </LinearLayout>
+
+    <LinearLayout
         android:id="@+id/widget_logo"
-        android:layout_width="60dp"
-        android:layout_height="17dp"
-        android:src="@drawable/ic_blinko_logo"
-        android:contentDescription="Xishi logo"
-        android:scaleType="fitCenter" />
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="语音速记"
+            android:textColor="#111827"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="夕拾 Xishi"
+            android:textColor="#6B7280"
+            android:textSize="11sp" />
+    </LinearLayout>
 
 </LinearLayout>

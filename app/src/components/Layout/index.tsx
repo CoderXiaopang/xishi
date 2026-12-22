@@ -34,10 +34,7 @@ import { useLocation, useSearchParams, Link } from 'react-router-dom';
 export const SideBarItem = 'px-2 h-8 flex flex-row items-center cursor-pointer gap-2 text-[13px] text-muted2 hover:text-foreground hover:bg-hover2 rounded-md !transition-colors ';
 
 export const getFixedHeaderBackground = () => {
-  if (document?.documentElement?.classList?.contains('dark')) {
-    return '#00000080';
-  }
-  return '#ffffff80';
+  return 'var(--header)';
 };
 
 export const CommonLayout = observer(({ children, header }: { children?: React.ReactNode; header?: React.ReactNode }) => {
@@ -70,8 +67,10 @@ export const CommonLayout = observer(({ children, header }: { children?: React.R
 
   const currentModule = moduleOf(location.pathname, searchParams.get('path'));
   const showModuleSidebar = isPc && hasModuleSidebar(currentModule) && !base.isSidebarCollapsed;
-  // The notes workspace draws its own headers, like a desktop app.
-  const bareHeader = isPc && ['/notes', '/reports', '/resources', '/sparks', '/projects'].includes(location.pathname);
+  // On desktop, workspace pages draw their own headers.
+  // On mobile, the 4 primary tabs (/sparks, /tasks, /notes, /me) each draw their own single native header (no double headers!).
+  const mobileOwnHeader = !isPc && ['/sparks', '/tasks', '/notes', '/me'].includes(location.pathname);
+  const bareHeader = mobileOwnHeader || (isPc && ['/notes', '/reports', '/resources', '/sparks', '/projects'].includes(location.pathname));
 
   if (!isClient) return <></>;
 
@@ -114,36 +113,27 @@ export const CommonLayout = observer(({ children, header }: { children?: React.R
       >
         {/* nav bar  */}
         {!bareHeader && <header
-          className="blinko-mobile-header relative flex md:h-16 md:min-h-16 h-14 min-h-14 items-center justify-between gap-2 px-2 md:px:4 pt-2 md:pb-2 overflow-hidden"
-          style={!isPc ? {
-            position: 'fixed',
-            top: 0,
-            borderRadius:'0 0 12px 12px',
-            zIndex: 11,
-            width: '100%',
-            background: getFixedHeaderBackground(),
-            backdropFilter: 'blur(10px)',
-            WebkitBackdropFilter: 'blur(10px)'
-          } : undefined}
+          className={`blinko-mobile-header relative flex items-center justify-between gap-2 overflow-hidden ${
+            isPc
+              ? 'h-14 min-h-14 px-4 border-b border-border/60 bg-background/80 backdrop-blur-md'
+              : 'h-[52px] min-h-[52px] px-3 border-b border-border/70 bg-background/92 backdrop-blur-xl shrink-0 z-20'
+          }`}
         >
-          {/* <div className="hidden md:block absolute bottom-[20%] right-[5%] z-[0] h-[350px] w-[350px] overflow-hidden blur-3xl ">
-            <div className="w-full h-[100%] bg-[#9936e6] opacity-20" style={{ clipPath: 'circle(50% at 50% 50%)' }} />
-          </div> */}
-          <div className="flex max-w-full items-center gap-2 md:p-2 w-full z-[1]">
+          <div className="flex max-w-full items-center gap-2 w-full z-[1]">
             {!isPc && (
-              <Button isIconOnly className="flex" size="sm" variant="light" onPress={() => setisOpen(!isOpen)}>
-                <Icon className="text-default-500" height={24} icon="solar:hamburger-menu-outline" width={24} />
-              </Button>
+              <Link to="/me" className="flex items-center justify-center w-8 h-8 -ml-1 rounded-lg text-foreground/80 active:bg-hover">
+                <Icon height={20} icon="tabler:chevron-left" width={20} />
+              </Link>
             )}
-            <div className="flex flex-1 items-center justify-between">
-              <div className="flex items-center gap-2">
+            <div className="flex flex-1 items-center justify-between min-w-0">
+              <div className="flex items-center gap-2 min-w-0">
                 {isPc && hasModuleSidebar(currentModule) && base.isSidebarCollapsed && (
                   <Button isIconOnly size="sm" variant="light" aria-label={t('expand-sidebar')} onPress={() => base.toggleSidebar()}>
                     <Icon className="text-default-500" icon="hugeicons:sidebar-left-01" width={18} height={18} />
                   </Button>
                 )}
-                <div className="flex flex-row items-center gap-1">
-                  <div className="font-black select-none">
+                <div className="flex flex-row items-center gap-1.5 min-w-0">
+                  <div className="text-[16px] md:text-[15px] font-semibold tracking-tight text-foreground truncate select-none">
                     {location.pathname == '/ai'
                       ? !!RootStore.Get(AiStore).currentConversation.value?.title
                         ? RootStore.Get(AiStore).currentConversation.value?.title
@@ -194,11 +184,10 @@ export const CommonLayout = observer(({ children, header }: { children?: React.R
                   </Badge>
                 )}
               </div>
-              <div className="flex items-center justify-center gap-2 md:gap-4 w-auto ">
-                {!isPc && <QuickCaptureButton />}
+              <div className="flex items-center justify-center gap-1 md:gap-3 w-auto shrink-0">
                 <BarSearchInput isPc={isPc} />
                 <FilterPop />
-                {!blinkoStore.config.value?.isCloseDailyReview && <Badge size="sm" className="shrink-0" content={blinkoStore.dailyReviewNoteList.value?.length} color="warning">
+                {isPc && !blinkoStore.config.value?.isCloseDailyReview && <Badge size="sm" className="shrink-0" content={blinkoStore.dailyReviewNoteList.value?.length} color="warning">
                   <Link to="/review">
                     <Button
                       as="a"
@@ -207,7 +196,7 @@ export const CommonLayout = observer(({ children, header }: { children?: React.R
                       size="sm"
                       variant="light"
                     >
-                      <Icon className="cursor-pointer text-default-600" icon="tabler:bulb" width="24" height="24" />
+                      <Icon className="cursor-pointer text-default-600" icon="tabler:bulb" width="20" height="20" />
                     </Button>
                   </Link>
                 </Badge>}
@@ -220,9 +209,9 @@ export const CommonLayout = observer(({ children, header }: { children?: React.R
 
 
 
-        {/* backdrop  pt-6 -mt-6 to fix the editor tooltip position */}
-        <ScrollArea onBottom={() => { }} className={`${isPc && !bareHeader ? 'h-[calc(100%_-_70px)] mt-[-4px]' : 'h-full'} !overflow-y-auto overflow-x-hidden`}>
-          <div className="relative flex h-full w-full flex-col rounded-medium layout-container">
+        {/* backdrop */}
+        <ScrollArea onBottom={() => { }} className={`${isPc && !bareHeader ? 'h-[calc(100%_-_56px)]' : !isPc && !bareHeader ? 'h-[calc(100%_-_52px)]' : 'h-full'} !overflow-y-auto overflow-x-hidden`}>
+          <div className={`relative flex h-full w-full flex-col layout-container ${!isPc ? 'pb-[68px]' : ''}`}>
             {children}
           </div>
         </ScrollArea>

@@ -12,6 +12,7 @@ import { AboutSetting } from '@/components/BlinkoSettings/AboutSetting';
 import { StorageSetting } from '@/components/BlinkoSettings/StorageSetting';
 import { ExportSetting } from '@/components/BlinkoSettings/ExportSetting';
 import { BackupSetting } from '@/components/BlinkoSettings/BackupSetting';
+import { WebhookReminderSetting } from '@/components/BlinkoSettings/WebhookReminderSetting';
 import { MusicSetting } from '@/components/BlinkoSettings/MusicSetting';
 import { SSOSetting } from '@/components/BlinkoSettings/SSOSetting';
 import { HttpProxySetting } from '@/components/BlinkoSettings/HttpProxySetting';
@@ -19,6 +20,7 @@ import { useTranslation } from 'react-i18next';
 import { JSX } from 'react';
 import { ScrollableTabs, TabItem } from '@/components/Common/ScrollableTabs';
 import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { BlinkoStore } from '@/store/blinkoStore';
 import { PluginSetting } from '@/components/BlinkoSettings/PluginSetting';
 import { ImportAIDialog } from '@/components/BlinkoSettings/ImportAIDialog';
@@ -117,6 +119,14 @@ export const allSettings: SettingItem[] = [
     keywords: ['backup', 'export', 'import', 'obsidian', 'markdown', '备份', '导出', '导入', '恢复'],
   },
   {
+    key: 'reminders',
+    title: ('webhook-reminder-title'),
+    icon: 'mingcute:notification-line',
+    component: <WebhookReminderSetting />,
+    requireAdmin: false,
+    keywords: ['reminder', 'webhook', 'feishu', 'dingtalk', 'telegram', 'push', '提醒', '推送', '飞书', '钉钉'],
+  },
+  {
     key: 'import',
     title: ('import'),
     icon: 'tabler:file-import',
@@ -161,16 +171,30 @@ const Page = observer(() => {
   const user = RootStore.Get(UserStore);
   const blinkoStore = RootStore.Get(BlinkoStore);
   const { t } = useTranslation();
-  const [selected, setSelected] = useState<string>('basic');
+  const [searchParams] = useSearchParams();
+  const initialTab = searchParams.get('tab');
+  const [selected, setSelected] = useState<string>(
+    initialTab && allSettings.some((s) => s.key === initialTab) ? initialTab : 'basic'
+  );
+  useEffect(() => {
+    const tab = searchParams.get('tab');
+    if (tab && allSettings.some((s) => s.key === tab)) {
+      setSelected(tab);
+    }
+  }, [searchParams]);
   const isMobile = useMediaQuery('(max-width: 768px)');
+
+  const MOBILE_SETTING_KEYS = ['basic', 'prefer', 'about'];
 
   const getVisibleSettings = () => {
     let settings = allSettings.filter((setting) => !setting.requireAdmin || user.isSuperAdmin);
 
-    // Hide hotkey settings on mobile platforms
-    settings = settings.filter((setting) =>
-      (setting.key !== 'hotkey' || isDesktop())
-    );
+    // On mobile, keep settings lightweight (no AI model config, plugins, proxy, storage, backup, or desktop hotkeys)
+    if (isMobile) {
+      settings = settings.filter((setting) => MOBILE_SETTING_KEYS.includes(setting.key));
+    } else {
+      settings = settings.filter((setting) => setting.key !== 'hotkey' || isDesktop());
+    }
 
     if (blinkoStore.searchText) {
       const lowerSearchText = blinkoStore.searchText.toLowerCase();
@@ -191,7 +215,8 @@ const Page = observer(() => {
   };
 
   const getCurrentComponent = () => {
-    const setting = allSettings.find((s) => s.key === selected);
+    const activeKey = isMobile && !MOBILE_SETTING_KEYS.includes(selected) ? 'basic' : selected;
+    const setting = allSettings.find((s) => s.key === activeKey);
     return setting ? <div key={setting.key}>{setting.component}</div> : null;
   };
 
@@ -206,21 +231,21 @@ const Page = observer(() => {
       <ImportAIDialog onSelectTab={setSelected} />
 
       {isMobile ? (
-        <div className="w-full">
-          <div className="sticky top-0 z-10 w-full">
-            <div className="mx-1 backdrop-blur-md bg-background rounded-2xl">
-              {isMobile && <div className='h-16'></div>}
-              <ScrollableTabs
-                items={tabItems}
-                selectedKey={selected}
-                onSelectionChange={setSelected}
-                color="primary"
-              />
-            </div>
+        <div className="flex h-full w-full flex-col">
+          <div className="sticky top-0 z-10 w-full border-b border-border/70 bg-background/90 px-2 py-1.5 backdrop-blur-xl">
+            <ScrollableTabs
+              items={tabItems}
+              selectedKey={MOBILE_SETTING_KEYS.includes(selected) ? selected : 'basic'}
+              onSelectionChange={setSelected}
+              color="primary"
+            />
           </div>
           <ScrollArea onBottom={() => { }} className="flex-1">
-            <div className="max-w-[1024px] mx-auto flex flex-col gap-6 px-2 py-4">
+            <div className="max-w-[1024px] mx-auto flex flex-col gap-5 px-3 py-4 pb-10">
               {getCurrentComponent()}
+              <p className="px-2 pt-2 text-center text-[11px] leading-relaxed text-ignore">
+                AI 模型配置、插件、定时任务与数据备份等后台管理项请在桌面端或网页端配置
+              </p>
             </div>
           </ScrollArea>
         </div>

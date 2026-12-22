@@ -98,17 +98,41 @@ export const aiRouter = router({
 
   speechToText: authProcedure
     .input(z.object({
-      filePath: z.string()
+      filePath: z.string().min(1).max(1000),
+      cleanup: z.boolean().default(true),
     }))
-    .mutation(async function ({ input }) {
-      // const { filePath } = input
-      // try {
-      //   const localFilePath = await FileService.getFile(filePath)
-      //   const doc = await AiService.speechToText(localFilePath)
-      //   return doc
-      // } catch (error) {
-      //   throw new Error(error)
-      // }
+    .output(z.object({ text: z.string() }))
+    .mutation(async function ({ input, ctx }) {
+      const accountId = Number(ctx.id);
+      // Verify the caller owns this uploaded audio file.
+      const attachment = await prisma.attachments.findFirst({
+        where: { path: input.filePath, accountId },
+        select: { id: true, name: true },
+      });
+      if (!attachment) {
+        throw new TRPCError({ code: 'NOT_FOUND', message: 'Audio file not found' });
+      }
+      const globalConfig = await AiModelFactory.globalConfig();
+      const voiceModelId = Number(globalConfig?.voiceModelId);
+      if (!voiceModelId) {
+        throw new TRPCError({
+          code: 'PRECONDITION_FAILED',
+          message: 'No audio model configured. Please configure one in Settings → AI.',
+        });
+      }
+      const { FileService } = await import('@server/lib/files');
+      const file = await FileService.getFile(input.filePath);
+      try {
+        const text = await AiService.transcribeAudio({
+          filePath: file.path,
+          voiceModelId,
+          accountId,
+        });
+        return { text: text.trim() };
+      } finally {
+        if (file.isTemporary && file.cleanup) await file.cleanup().catch(() => {});
+        if (input.cleanup) await FileService.deleteFile(input.filePath).catch(() => {});
+      }
     }),
 
   rebuildingEmbeddings: authProcedure

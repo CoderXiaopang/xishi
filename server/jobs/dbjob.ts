@@ -26,6 +26,22 @@ export type ExportTimeRange = 'day' | 'week' | 'month' | 'quarter';
 
 const BACKUP_PROGRESS_CACHE_KEY = "backup-database-progress";
 
+/**
+ * Resolve an archive entry path safely under `rootPath`, blocking absolute paths,
+ * Windows drive prefixes, null bytes, and `..` traversal (Zip Slip).
+ */
+export function resolveSafeArchiveTarget(rootPath: string, entryName: string): string | null {
+  if (!entryName || entryName.includes('\0')) return null;
+  const normalized = entryName.replace(/\\/g, '/');
+  if (normalized.startsWith('/') || /^[A-Za-z]:/.test(normalized)) return null;
+  if (normalized.split('/').includes('..')) return null;
+  const rootResolved = path.resolve(rootPath);
+  const targetResolved = path.resolve(rootResolved, normalized);
+  const rel = path.relative(rootResolved, targetResolved);
+  if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) return null;
+  return targetResolved;
+}
+
 export class DBJob extends BaseScheduleJob {
   protected static taskName = DBBAK_TASK_NAME;
   protected static cronSchedule = '0 0 * * *'; // Daily at midnight
@@ -47,8 +63,27 @@ export class DBJob extends BaseScheduleJob {
       const notes = await prisma.notes.findMany({
         select: {
           id: true,
-          account: true,
+          account: {
+            select: {
+              id: true,
+              name: true,
+              nickname: true,
+              role: true,
+              image: true,
+              description: true,
+              loginType: true,
+            }
+          },
+          title: true,
           content: true,
+          isStarred: true,
+          color: true,
+          sparkKind: true,
+          settledNoteId: true,
+          remindAt: true,
+          remindedAt: true,
+          notebookId: true,
+          sortOrder: true,
           isArchived: true,
           isShare: true,
           isTop: true,
@@ -95,10 +130,6 @@ export class DBJob extends BaseScheduleJob {
         zlib: { level: 9 }
       });
 
-      archive.on('error', (err) => {
-        throw err;
-      });
-
       const archiveComplete = new Promise((resolve, reject) => {
         output.on('close', resolve);
         output.on('error', reject);
@@ -107,11 +138,17 @@ export class DBJob extends BaseScheduleJob {
 
       archive.pipe(output);
 
+      const resolvedTarget = path.resolve(targetFile);
+      const resolvedTemp = path.resolve(TEMP_PATH);
       const addFilesRecursively = async (dirPath: string, basePath: string = '') => {
         const files = fs.readdirSync(dirPath);
 
         for (const file of files) {
           const fullPath = path.join(dirPath, file);
+          const resolvedFull = path.resolve(fullPath);
+          if (resolvedFull === resolvedTarget || resolvedFull === resolvedTemp) {
+            continue;
+          }
           const stat = fs.statSync(fullPath);
 
           if (stat.isDirectory()) {
@@ -127,22 +164,26 @@ export class DBJob extends BaseScheduleJob {
       await addFilesRecursively(ROOT_PATH, '');
 
       let lastUpdateTime = 0;
+      let progressInFlight = false;
       const updateInterval = 1000;
       let finalProgress: any = null;
 
-      archive.on('progress', async (progress) => {
+      archive.on('progress', (progress) => {
+        const totalEntries = progress.entries.total || 1;
         finalProgress = {
           processed: progress.entries.processed,
           total: progress.entries.total,
           processedBytes: progress.fs.processedBytes,
-          percent: Math.floor((progress.entries.processed / progress.entries.total) * 100)
+          percent: Math.floor((progress.entries.processed / totalEntries) * 100)
         };
 
         const now = Date.now();
-        if (now - lastUpdateTime >= updateInterval) {
-          lastUpdateTime = now;
-          await this.saveProgressToCache({ progress: finalProgress });
-        }
+        if (progressInFlight || now - lastUpdateTime < updateInterval) return;
+        lastUpdateTime = now;
+        progressInFlight = true;
+        this.saveProgressToCache({ progress: finalProgress })
+          .catch((err) => console.error(`[${this.taskName}] Failed to save progress:`, err))
+          .finally(() => { progressInFlight = false; });
       });
 
       archive.finalize();
@@ -199,11 +240,20 @@ export class DBJob extends BaseScheduleJob {
 
       const zipFileForExtract = await yauzl.open(filePath);
       for await (const entry of zipFileForExtract) {
-        if (entry.filename.endsWith('/')) {
-          await fs.promises.mkdir(path.join(ROOT_PATH, entry.filename), { recursive: true });
+        const targetPath = resolveSafeArchiveTarget(ROOT_PATH, entry.filename);
+        if (!targetPath) {
+          yield {
+            type: 'error',
+            content: `Skipped unsafe archive path: ${entry.filename}`,
+            error: new Error(`Unsafe archive path: ${entry.filename}`),
+            progress: { current: entryCount, total: totalEntries }
+          };
           continue;
         }
-        const targetPath = path.join(ROOT_PATH, entry.filename);
+        if (entry.filename.endsWith('/')) {
+          await fs.promises.mkdir(targetPath, { recursive: true });
+          continue;
+        }
         await fs.promises.mkdir(path.dirname(targetPath), { recursive: true });
         
         try {
@@ -282,7 +332,9 @@ export class DBJob extends BaseScheduleJob {
             const newAccount = await prisma.accounts.create({
               data: {
                 name: note.account.name,
-                password: note.account.password,
+                nickname: note.account.nickname ?? '',
+                // Legacy backups no longer store password hashes; assign an unusable marker.
+                password: `!disabled:${randomUUID()}`,
                 role: note.account.role
               }
             });

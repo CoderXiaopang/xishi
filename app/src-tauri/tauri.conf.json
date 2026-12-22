@@ -10,6 +10,7 @@
     "frontendDist": "../../dist/public"
   },
   "app": {
+    "macOSPrivateApi": true,
     "withGlobalTauri": true,
     "security": {
       "csp": null
@@ -31,9 +32,9 @@
       {
         "label": "quicknote",
         "title": "Quick Note",
-        "width": 600,
-        "height": 125,
-        "maxHeight": 600,
+        "width": 380,
+        "height": 480,
+        "maxHeight": 640,
         "fullscreen": false,
         "resizable": false,
         "focus": true,
@@ -41,7 +42,6 @@
         "visible": false,
         "alwaysOnTop": true,
         "skipTaskbar": true,
-        "titleBarStyle": "Overlay",
         "transparent": true,
         "hiddenTitle": true,
         "decorations": false,

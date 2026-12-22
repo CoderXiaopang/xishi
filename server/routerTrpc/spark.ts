@@ -3,13 +3,14 @@ import { z } from 'zod';
 import { TRPCError } from '@trpc/server';
 import { prisma } from '@server/prisma';
 import { NoteType } from '@shared/lib/types';
-import { SPARK_KINDS, SparkKind, guessSparkKind, parseKindReply, rankRelated, settleSparksToNote } from '@shared/lib/sparks';
+import { SPARK_KINDS, SparkKind, guessSparkKind, parseKindReply, rankRelated, settleSparksToNote, textTokens } from '@shared/lib/sparks';
 import { noteListOutline } from '@shared/lib/noteOutline';
 
 const kindSchema = z.enum(SPARK_KINDS);
 const filterSchema = z.enum(['all', 'pending', 'settled', ...SPARK_KINDS]);
-/** How many notes a new spark is compared with when looking for related ones. */
-const CANDIDATES = 3000;
+/** Maximum candidate notes fetched for similarity scoring after keyword pre-filtering. */
+const CANDIDATES = 300;
+const PREFILTER_TERMS = 8;
 
 const sparkWhere = (accountId: number) => ({ accountId, type: NoteType.BLINKO, isRecycle: false });
 
@@ -21,8 +22,28 @@ async function ownedSpark(accountId: number, id: number) {
 
 /** Recompute the suggested links of one spark. Confirmed and dismissed links are left alone. */
 export async function refreshSuggestions(accountId: number, id: number, content: string) {
+  const topTerms = [...textTokens(content).entries()]
+    .map(([tok, w]) => [tok.replace(/^#/, ''), w] as const)
+    .filter(([tok]) => tok.length >= 2)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, PREFILTER_TERMS)
+    .map(([tok]) => tok);
+
   const candidates = await prisma.notes.findMany({
-    where: { accountId, isRecycle: false, id: { not: id }, type: { in: [NoteType.BLINKO, NoteType.NOTE] } },
+    where: {
+      accountId,
+      isRecycle: false,
+      id: { not: id },
+      type: { in: [NoteType.BLINKO, NoteType.NOTE] },
+      ...(topTerms.length
+        ? {
+            OR: topTerms.flatMap((t) => [
+              { title: { contains: t, mode: 'insensitive' as const } },
+              { content: { contains: t, mode: 'insensitive' as const } },
+            ]),
+          }
+        : {}),
+    },
     select: { id: true, content: true, title: true },
     orderBy: { updatedAt: 'desc' },
     take: CANDIDATES,
@@ -141,13 +162,19 @@ export const sparkRouter = router({
       const note: any = await userCaller(ctx).notes.upsert({ content: input.content, type: NoteType.BLINKO });
       const id = note?.id as number;
       if (!id) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Could not save the spark' });
-      await prisma.$executeRaw`UPDATE "notes" SET "sparkKind" = ${input.kind ?? guessSparkKind(input.content)} WHERE "id" = ${id}`;
+      const initialKind = input.kind ?? guessSparkKind(input.content);
+      await prisma.$executeRaw`UPDATE "notes" SET "sparkKind" = ${initialKind} WHERE "id" = ${id} AND "accountId" = ${accountId}`;
       const suggested = await refreshSuggestions(accountId, id, input.content);
-      // the model, when there is one, gets the final say on an unpicked kind; don't keep the user waiting
-      if (!input.kind)
-        aiClassify([input.content]).then(async (r) => {
-          if (r?.[0]) await prisma.$executeRaw`UPDATE "notes" SET "sparkKind" = ${r[0]} WHERE "id" = ${id}`;
-        });
+      // the model, when there is one, gets the final say on an unpicked kind; don't overwrite a manual change
+      if (!input.kind) {
+        aiClassify([input.content])
+          .then(async (r) => {
+            if (r?.[0]) {
+              await prisma.$executeRaw`UPDATE "notes" SET "sparkKind" = ${r[0]} WHERE "id" = ${id} AND "accountId" = ${accountId} AND "sparkKind" = ${initialKind}`;
+            }
+          })
+          .catch((e) => console.error('[sparks] async AI classify update failed', e));
+      }
       const row = await prisma.notes.findUnique({ where: { id }, select: itemSelect });
       return { ...toItem(row), suggested };
     }),
@@ -284,7 +311,7 @@ export const sparkRouter = router({
       const noteId = note?.id as number;
       if (!noteId) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Could not create the note' });
       const ids = sparks.map((s) => s.id);
-      await prisma.$executeRaw`UPDATE "notes" SET "settledNoteId" = ${noteId} WHERE "id" = ANY(${ids})`;
+      await prisma.$executeRaw`UPDATE "notes" SET "settledNoteId" = ${noteId} WHERE "id" = ANY(${ids}) AND "accountId" = ${accountId}`;
       await prisma.sparkLink.createMany({
         data: ids.map((sourceId) => ({ accountId, sourceId, targetId: noteId, status: 'confirmed', origin: 'manual' })),
         skipDuplicates: true,

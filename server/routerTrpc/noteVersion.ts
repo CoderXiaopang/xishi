@@ -11,6 +11,59 @@ const versionOut = z.object({
   createdAt: z.date(),
 });
 
+const MAX_VERSIONS_PER_NOTE = 200;
+const MAX_VERSION_RETRIES = 3;
+
+function isUniqueVersionConflict(err: unknown) {
+  return (err as any)?.code === 'P2002';
+}
+
+async function createNextVersion(
+  note: { id: number; content: string; title: string; type: number; isArchived: boolean; isTop: boolean; isShare: boolean; isRecycle: boolean },
+  accountId: number,
+  dedupeSameContent: boolean,
+): Promise<number> {
+  for (let attempt = 0; attempt < MAX_VERSION_RETRIES; attempt++) {
+    try {
+      return await prisma.$transaction(async (tx) => {
+        const latest = await tx.noteHistory.findFirst({
+          where: { noteId: note.id },
+          orderBy: { version: 'desc' },
+          select: { version: true, content: true },
+        });
+        if (dedupeSameContent && latest && latest.content === note.content) return latest.version;
+        const version = (latest?.version ?? 0) + 1;
+        await tx.noteHistory.create({
+          data: {
+            noteId: note.id,
+            content: note.content,
+            version,
+            accountId,
+            metadata: {
+              type: note.type,
+              isArchived: note.isArchived,
+              isTop: note.isTop,
+              isShare: note.isShare,
+              isRecycle: note.isRecycle,
+              title: note.title ?? '',
+            },
+          },
+        });
+        if (version > MAX_VERSIONS_PER_NOTE) {
+          await tx.noteHistory.deleteMany({
+            where: { noteId: note.id, version: { lte: version - MAX_VERSIONS_PER_NOTE } },
+          });
+        }
+        return version;
+      });
+    } catch (err) {
+      if (isUniqueVersionConflict(err) && attempt < MAX_VERSION_RETRIES - 1) continue;
+      throw err;
+    }
+  }
+  throw new Error('Could not allocate note version');
+}
+
 /** Saved versions of a note (taken before edits, at most one per editing burst), and restoring one. */
 export const noteVersionRouter = router({
   list: authProcedure
@@ -49,15 +102,7 @@ export const noteVersionRouter = router({
         select: { id: true, content: true, title: true, type: true, isArchived: true, isTop: true, isShare: true, isRecycle: true },
       });
       if (!note) throw new Error('Note not found');
-      const latest = await prisma.noteHistory.findFirst({ where: { noteId: note.id }, orderBy: { version: 'desc' }, select: { version: true, content: true } });
-      if (latest && latest.content === note.content) return { version: latest.version };
-      const version = (latest?.version ?? 0) + 1;
-      await prisma.noteHistory.create({
-        data: {
-          noteId: note.id, content: note.content, version, accountId,
-          metadata: { type: note.type, isArchived: note.isArchived, isTop: note.isTop, isShare: note.isShare, isRecycle: note.isRecycle, title: note.title ?? '' },
-        },
-      });
+      const version = await createNextVersion(note, accountId, true);
       return { version };
     }),
 
@@ -80,17 +125,7 @@ export const noteVersionRouter = router({
       const target = await prisma.noteHistory.findFirst({ where: { noteId: note.id, version: input.version } });
       if (!target) throw new Error('Version not found');
 
-      const latest = await prisma.noteHistory.findFirst({ where: { noteId: note.id }, orderBy: { version: 'desc' }, select: { version: true } });
-      const saved = (latest?.version ?? 0) + 1;
-      await prisma.noteHistory.create({
-        data: {
-          noteId: note.id,
-          content: note.content,
-          version: saved,
-          accountId,
-          metadata: { type: note.type, isArchived: note.isArchived, isTop: note.isTop, isShare: note.isShare, isRecycle: note.isRecycle, title: note.title ?? '' },
-        },
-      });
+      const saved = await createNextVersion(note, accountId, false);
 
       // through the normal save path, so tags and references follow the restored text
       const { userCaller } = await import('./_app');

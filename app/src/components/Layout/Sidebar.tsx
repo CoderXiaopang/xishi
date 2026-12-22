@@ -43,7 +43,7 @@ export const Sidebar = observer(({ onItemClick }: SidebarProps) => {
   return (
     <div
       style={{ width: isPc ? `${base.sideBarWidth}px` : '100%' }}
-      className={`flex h-full flex-1 flex-col p-4 relative bg-background 
+      className={`flex h-full flex-1 flex-col p-4 relative bg-background border-r border-border/80
         ${!base.isDragging ? '!transition-all duration-300' : 'transition-none'} 
         group/sidebar`}
       onMouseEnter={() => setIsHovering(true)}
@@ -93,7 +93,7 @@ export const Sidebar = observer(({ onItemClick }: SidebarProps) => {
       </div>
 
       <ScrollShadow className="-mr-[16px] mt-[-5px] h-full max-h-full pr-6 hide-scrollbar">
-        <div className={`flex flex-col gap-1 mt-4 font-semibold ${base.isSidebarCollapsed ? 'items-center gap-4' : ''}`}>
+        <div className={`flex flex-col gap-0.5 mt-4 font-medium ${base.isSidebarCollapsed ? 'items-center gap-3' : ''}`}>
           {base.routerList
             .filter((i) => !i.hiddenSidebar)
             .map((i) => (
@@ -104,9 +104,9 @@ export const Sidebar = observer(({ onItemClick }: SidebarProps) => {
                   base.currentRouter = i;
                   onItemClick?.();
                 }}
-                className={`flex items-center gap-1 group ${SideBarItem} ${base.isSideBarActive(routerInfo, i) ? '!bg-primary  !text-primary-foreground' : ''}`}
+                className={`flex items-center gap-2.5 group ${SideBarItem} ${base.isSideBarActive(routerInfo, i) ? '!bg-primary/10 !text-primary font-semibold' : ''}`}
               >
-                <Icon className={`${base.isSidebarCollapsed ? 'mx-auto' : ''}`} icon={i.icon} width="20" height="20" />
+                <Icon className={`${base.isSidebarCollapsed ? 'mx-auto' : ''}`} icon={i.icon} width="18" height="18" />
                 {!base.isSidebarCollapsed && <span className="!transition-all">{t(i.title)}</span>}
               </Link>
             ))}
@@ -114,11 +114,6 @@ export const Sidebar = observer(({ onItemClick }: SidebarProps) => {
           {!base.isSidebarCollapsed && blinkoStore.tagList.value?.listTags.length != 0 && blinkoStore.tagList.value?.listTags && <TagListPanel />}
         </div>
       </ScrollShadow>
-
-      {/* ***** background *****  */}
-      <div className="halation absolute inset-0 h-[250px] w-[250px] overflow-hidden blur-3xl z-[0] pointer-events-none">
-        <div className="w-full h-[100%] bg-[#ffc65c] opacity-20" style={{ clipPath: 'circle(35% at 50% 50%)' }} />
-      </div>
     </div>
   );
 });

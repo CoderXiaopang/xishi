@@ -305,7 +305,7 @@ export const DEFAULT_VOICE_RECOGNITION_CONFIG: VoiceRecognitionConfig = {
 };
 
 export const DEFAULT_HOTKEY_CONFIG: HotkeyConfig = {
-  quickNote: 'Shift+Space',
+  quickNote: 'Alt+Shift+N',
   quickAI: 'Alt+Space',
   enabled: true,
   aiEnabled: true,
